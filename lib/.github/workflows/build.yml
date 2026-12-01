@@ -38,7 +38,7 @@ jobs:
             --platforms android \
             build_proj
 
-      - name: Configure Android SDK and Zego
+      - name: Configure Android and Zego
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -57,26 +57,25 @@ jobs:
               raise SystemExit("ERROR: compileSdk line not found")
 
           gradle.write_text(content)
-          print("Android compileSdk set to 37")
 
           settings = Path("build_proj/android/settings.gradle.kts")
           content = settings.read_text()
 
-          if "maven.zego.im" not in content:
-              marker = "mavenCentral()"
-              if marker not in content:
-                  raise SystemExit("ERROR: mavenCentral not found")
+          zego = 'maven(url = "https://maven.zego.im")'
+          jitpack = 'maven(url = "https://www.jitpack.io")'
 
+          if zego not in content:
               content = content.replace(
-                  marker,
-                  marker + '\n        maven(url = "https://maven.zego.im")'
-                  + '\n        maven(url = "https://www.jitpack.io")',
-                  1
+                  "repositories {",
+                  "repositories {\n        " + zego + "\n        " + jitpack,
+                  2
               )
 
           settings.write_text(content)
 
-          manifest = Path("build_proj/android/app/src/main/AndroidManifest.xml")
+          manifest = Path(
+              "build_proj/android/app/src/main/AndroidManifest.xml"
+          )
           content = manifest.read_text()
 
           permissions = [
