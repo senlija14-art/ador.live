@@ -69,6 +69,12 @@ class _PartyHomeViewState extends State<PartyHomeView> {
     super.dispose();
   }
 
+  String _firstLetter(String text) {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return 'A';
+    return String.fromCharCode(trimmed.runes.first).toUpperCase();
+  }
+
   List<Color> _cardGradient(int index) {
     const palettes = [
       [Color(0xFF28104E), Color(0xFF6237A0), Color(0xFF9754CB)],
@@ -512,7 +518,7 @@ class _PartyHomeViewState extends State<PartyHomeView> {
           final title = (r['title'] ?? 'Room').toString();
           final host = (r['host_name'] ?? 'H').toString();
           final isMy = r['host_id'] == widget.myProfile['id'];
-          final letter = host.isNotEmpty ? host.characters.first : 'A';
+          final letter = _firstLetter(host);
 
           return GestureDetector(
             onTap: () => widget.onJoinRoom(
@@ -539,7 +545,7 @@ class _PartyHomeViewState extends State<PartyHomeView> {
                     child: CircleAvatar(
                       backgroundColor: const Color(0xFF2C1050),
                       child: Text(
-                        letter.toUpperCase(),
+                        letter,
                         style: const TextStyle(
                           color: Colors.white,
                           fontWeight: FontWeight.bold,
@@ -732,9 +738,7 @@ class _PartyHomeViewState extends State<PartyHomeView> {
                                   ),
                                 ),
                                 child: Text(
-                                  host.isNotEmpty
-                                      ? host.characters.first.toUpperCase()
-                                      : 'A',
+                                  _firstLetter(host),
                                   style: const TextStyle(
                                     color: Colors.white,
                                     fontSize: 28,
