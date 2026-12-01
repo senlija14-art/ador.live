@@ -13,11 +13,7 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   supabase_flutter: ^2.10.0
-  zego_uikit: ^2.29.4
-  zego_uikit_prebuilt_live_audio_room: ^3.16.12
-
-dependency_overrides:
-  shared_preferences_android: 2.4.28
+  zego_uikit_prebuilt_live_audio_room: 3.16.12
 
 flutter:
   uses-material-design: true
