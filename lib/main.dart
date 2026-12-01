@@ -794,6 +794,63 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
   String _chatTab = 'All';
   bool _showNotice = true;
 
+  static const List<Color> _seatNumberColors = [
+    Color(0xFFFF4081),
+    Color(0xFF00BCD4),
+    Color(0xFFFFC107),
+    Color(0xFF7C4DFF),
+    Color(0xFF00C853),
+    Color(0xFFFF6D00),
+    Color(0xFF2979FF),
+    Color(0xFFE040FB),
+  ];
+
+  int? _getSeatIndex(Map<String, dynamic> extraInfo) {
+    final rawIndex = extraInfo['index'] ??
+        extraInfo['seat_index'] ??
+        extraInfo['seatIndex'];
+
+    if (rawIndex is int) return rawIndex;
+    return int.tryParse(rawIndex?.toString() ?? '');
+  }
+
+  String _toBanglaNumber(int number) {
+    const digits = ['০', '১', '২', '৩', '৪', '৫', '৬', '৭', '৮', '৯'];
+    return number
+        .toString()
+        .split('')
+        .map((digit) => digits[int.parse(digit)])
+        .join();
+  }
+
+  Widget _seatNumberBadge(int seatIndex) {
+    final color = _seatNumberColors[seatIndex % _seatNumberColors.length];
+
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(20),
+        border: Border.all(color: Colors.white, width: 1),
+        boxShadow: [
+          BoxShadow(
+            color: color.withOpacity(0.55),
+            blurRadius: 6,
+            spreadRadius: 1,
+          ),
+        ],
+      ),
+      child: Text(
+        _toBanglaNumber(seatIndex + 1),
+        style: const TextStyle(
+          color: Colors.white,
+          fontSize: 12,
+          fontWeight: FontWeight.bold,
+        ),
+      ),
+    );
+  }
+
   @override
   void initState() {
     super.initState();
@@ -1150,16 +1207,21 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
     config.seat.showSoundWaveInAudioMode = true;
     config.seat.keepOriginalForeground = true;
 
+    // খালি সিটে নম্বর দেখাবে
     config.seat.backgroundBuilder = (context, size, user, extraInfo) {
-      final rawIdx = extraInfo['index'] ?? extraInfo['seat_index'] ?? extraInfo['seatIndex'];
-      final seatNumber = rawIdx is int ? '${rawIdx + 1}' : '';
-      if (user != null || seatNumber.isEmpty) return const SizedBox.shrink();
+      final seatIndex = _getSeatIndex(extraInfo);
+
+      if (user != null || seatIndex == null || seatIndex < 0) {
+        return const SizedBox.shrink();
+      }
+
       return Align(
         alignment: Alignment.bottomCenter,
-        child: Text(seatNumber, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w500)),
+        child: _seatNumberBadge(seatIndex),
       );
     };
 
+    // ইউজারের আগের অ্যাভাটার ডিজাইন অপরিবর্তিত
     config.seat.avatarBuilder = (context, size, user, extraInfo) {
       if (user == null) return const SizedBox.shrink();
       _ensureUserLoaded(user.id);
@@ -1174,28 +1236,51 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
       );
     };
 
+    // ভরা সিটে নম্বর ও লেভেল দুটোই দেখাবে
     config.seat.foregroundBuilder = (context, size, user, extraInfo) {
       if (user == null) return const SizedBox.shrink();
+
       _ensureUserLoaded(user.id);
       final cached = _userCache[user.id];
       final lv = cached?['level'] ?? 1;
-      return Align(
-        alignment: Alignment.topRight,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => showUserProfileSheet(
-            context: context,
-            targetUserId: user.id,
-            myUserId: _myProfile['id'],
-            isCurrentUserHostInRoom: widget.isHost,
-            onSendGiftTap: () => _openGiftSheet(preselectedUserId: user.id),
+      final seatIndex = _getSeatIndex(extraInfo);
+
+      return Stack(
+        children: [
+          Align(
+            alignment: Alignment.topRight,
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => showUserProfileSheet(
+                context: context,
+                targetUserId: user.id,
+                myUserId: _myProfile['id'],
+                isCurrentUserHostInRoom: widget.isHost,
+                onSendGiftTap: () => _openGiftSheet(preselectedUserId: user.id),
+              ),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: Colors.amber,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Text(
+                  'Lv.$lv',
+                  style: const TextStyle(
+                    color: Colors.black,
+                    fontSize: 9,
+                    fontWeight: FontWeight.bold,
+                  ),
+                ),
+              ),
+            ),
           ),
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(8)),
-            child: Text('Lv.$lv', style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
-          ),
-        ),
+          if (seatIndex != null && seatIndex >= 0)
+            Align(
+              alignment: Alignment.bottomCenter,
+              child: _seatNumberBadge(seatIndex),
+            ),
+        ],
       );
     };
 
