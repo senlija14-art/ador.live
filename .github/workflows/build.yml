@@ -30,8 +30,10 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Check Flutter
-        run: flutter --version
+      - name: Install Android SDK 37
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager "platforms;android-37" "build-tools;37.0.0"
 
       - name: Create Android Project
         run: |
@@ -41,7 +43,7 @@ jobs:
             --platforms android \
             build_proj
 
-      - name: Configure Android for ZEGOCLOUD
+      - name: Configure Android
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -49,26 +51,42 @@ jobs:
           gradle = Path("build_proj/android/app/build.gradle.kts")
           content = gradle.read_text()
 
-          content = content.replace(
-              "compileSdk = flutter.compileSdkVersion",
-              "compileSdk = 37"
-          )
+          if "compileSdk = flutter.compileSdkVersion" in content:
+              content = content.replace(
+                  "compileSdk = flutter.compileSdkVersion",
+                  "compileSdk = 37"
+              )
+          elif "compileSdk = 36" in content:
+              content = content.replace("compileSdk = 36", "compileSdk = 37")
+          else:
+              raise SystemExit("App compileSdk setting not found")
 
           gradle.write_text(content)
 
           settings = Path("build_proj/android/settings.gradle.kts")
           content = settings.read_text()
 
-          if "maven.zego.im" not in content:
-              marker = "mavenCentral()"
-              if marker not in content:
-                  raise SystemExit("Could not find mavenCentral in settings.gradle.kts")
+          marker = "dependencyResolutionManagement {"
+          if marker not in content:
+              raise SystemExit("Dependency repositories block not found")
 
-              content = content.replace(
-                  marker,
-                  marker + '\n        maven(url = "https://maven.zego.im")'
-                  + '\n        maven(url = "https://www.jitpack.io")',
-                  1
+          start = content.index(marker)
+          repo_start = content.find("repositories {", start)
+
+          if repo_start == -1:
+              raise SystemExit("Repositories block not found")
+
+          insert_at = repo_start + len("repositories {")
+          additions = """
+              maven(url = "https://maven.zego.im")
+              maven(url = "https://www.jitpack.io")
+          """
+
+          if "maven.zego.im" not in content:
+              content = (
+                  content[:insert_at]
+                  + additions
+                  + content[insert_at:]
               )
 
           settings.write_text(content)
@@ -101,6 +119,7 @@ jobs:
                   )
 
           manifest.write_text(content)
+          print("Android configuration completed")
           PY
 
       - name: Copy App Files
@@ -114,6 +133,54 @@ jobs:
         working-directory: build_proj
         run: flutter pub get
 
+      - name: Fix Shared Preferences SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          cache = Path(
+              os.environ.get(
+                  "PUB_CACHE",
+                  str(Path.home() / ".pub-cache")
+              )
+          )
+
+          package = cache / "hosted" / "pub.dev"
+
+          files = list(package.glob(
+              "shared_preferences_android-*/android/build.gradle"
+          )) + list(package.glob(
+              "shared_preferences_android-*/android/build.gradle.kts"
+          ))
+
+          if not files:
+              raise SystemExit("shared_preferences_android Gradle file not found")
+
+          for file in files:
+              content = file.read_text()
+
+              pattern = (
+                  r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)'
+                  r'(?:flutter\.compileSdkVersion|\d+)'
+              )
+
+              updated, count = re.subn(
+                  pattern,
+                  r'\g<1>37',
+                  content
+              )
+
+              if count == 0:
+                  raise SystemExit(
+                      "Could not update compileSdk in " + str(file)
+                  )
+
+              file.write_text(updated)
+              print("Updated:", file)
+          PY
+
       - name: Build Release APK
         working-directory: build_proj
         env:
@@ -121,7 +188,7 @@ jobs:
           ZEGO_APP_SIGN: ${{ secrets.ZEGO_APP_SIGN }}
         run: |
           if [ -z "$ZEGO_APP_ID" ] || [ -z "$ZEGO_APP_SIGN" ]; then
-            echo "ZEGOCLOUD GitHub Secrets are missing."
+            echo "ZEGOCLOUD GitHub Secrets are missing"
             exit 1
           fi
 
@@ -129,7 +196,7 @@ jobs:
             --dart-define=ZEGO_APP_ID="$ZEGO_APP_ID" \
             --dart-define=ZEGO_APP_SIGN="$ZEGO_APP_SIGN"
 
-      - name: Upload Ador Live APK
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Ador-Live-APK
