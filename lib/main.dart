@@ -1,7 +1,6 @@
 
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
-import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_audio_room.dart';
 
 const String supabaseUrl =
@@ -10,10 +9,13 @@ const String supabaseUrl =
 const String supabaseAnonKey =
     'sb_publishable_EWLjhL6DbfFbooH8w6IEJg_eLlR0djP';
 
-const int zegoAppID = int.fromEnvironment('ZEGO_APP_ID');
-const String zegoAppSign = String.fromEnvironment('ZEGO_APP_SIGN');
+const int zegoAppID =
+    int.fromEnvironment('ZEGO_APP_ID', defaultValue: 0);
 
-const Color green = Color(0xFF20D879);
+const String zegoAppSign =
+    String.fromEnvironment('ZEGO_APP_SIGN', defaultValue: '');
+
+const Color mainGreen = Color(0xFF20D879);
 const Color darkGreen = Color(0xFF032419);
 
 final supabase = Supabase.instance.client;
@@ -41,7 +43,7 @@ class AdorApp extends StatelessWidget {
         brightness: Brightness.dark,
         scaffoldBackgroundColor: darkGreen,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: green,
+          seedColor: mainGreen,
           brightness: Brightness.dark,
         ),
         useMaterial3: true,
@@ -59,9 +61,18 @@ class AuthGate extends StatelessWidget {
     return StreamBuilder<AuthState>(
       stream: supabase.auth.onAuthStateChange,
       builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return const Scaffold(
+            body: Center(
+              child: Text('Connection error. Please restart the app.'),
+            ),
+          );
+        }
+
         if (supabase.auth.currentSession != null) {
           return const HomeScreen();
         }
+
         return const LoginScreen();
       },
     );
@@ -76,26 +87,31 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginScreenState extends State<LoginScreen> {
-  final email = TextEditingController();
-  final password = TextEditingController();
+  final emailController = TextEditingController();
+  final passwordController = TextEditingController();
 
   bool registerMode = false;
   bool loading = false;
 
-  void message(String text) {
+  void showMessage(String message) {
     if (!mounted) return;
 
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
+      SnackBar(content: Text(message)),
     );
   }
 
   Future<void> submit() async {
-    final emailValue = email.text.trim();
-    final passwordValue = password.text.trim();
+    final email = emailController.text.trim();
+    final password = passwordController.text;
 
-    if (emailValue.isEmpty || passwordValue.length < 6) {
-      message('সঠিক Email এবং কমপক্ষে ৬ অক্ষরের Password দিন');
+    if (email.isEmpty || !email.contains('@')) {
+      showMessage('সঠিক Email লিখুন।');
+      return;
+    }
+
+    if (password.length < 6) {
+      showMessage('Password কমপক্ষে ৬ অক্ষরের হতে হবে।');
       return;
     }
 
@@ -103,28 +119,30 @@ class _LoginScreenState extends State<LoginScreen> {
 
     try {
       if (registerMode) {
-        final result = await supabase.auth.signUp(
-          email: emailValue,
-          password: passwordValue,
+        final response = await supabase.auth.signUp(
+          email: email,
+          password: password,
         );
 
-        if (!mounted) return;
-
-        if (result.session == null) {
-          message('অ্যাকাউন্ট তৈরি হয়েছে। Email যাচাই করে Login করুন।');
+        if (response.session == null) {
+          showMessage(
+            'অ্যাকাউন্ট তৈরি হয়েছে। Email যাচাই করে Login করুন।',
+          );
         } else {
-          message('অ্যাকাউন্ট তৈরি সফল হয়েছে');
+          showMessage('অ্যাকাউন্ট তৈরি সফল হয়েছে।');
         }
       } else {
         await supabase.auth.signInWithPassword(
-          email: emailValue,
-          password: passwordValue,
+          email: email,
+          password: password,
         );
+
+        showMessage('Login সফল হয়েছে।');
       }
     } on AuthException catch (e) {
-      message(e.message);
+      showMessage(e.message);
     } catch (e) {
-      message('সমস্যা হয়েছে: $e');
+      showMessage('সমস্যা হয়েছে: $e');
     } finally {
       if (mounted) {
         setState(() => loading = false);
@@ -134,8 +152,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   void dispose() {
-    email.dispose();
-    password.dispose();
+    emailController.dispose();
+    passwordController.dispose();
     super.dispose();
   }
 
@@ -150,7 +168,7 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 const Icon(
                   Icons.favorite,
-                  color: green,
+                  color: mainGreen,
                   size: 75,
                 ),
                 const SizedBox(height: 12),
@@ -159,7 +177,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
-                    color: green,
+                    color: mainGreen,
                   ),
                 ),
                 const Text('Connect • Talk • Enjoy'),
@@ -173,7 +191,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 20),
                 TextField(
-                  controller: email,
+                  controller: emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
                     labelText: 'Email Address',
@@ -183,7 +201,7 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 15),
                 TextField(
-                  controller: password,
+                  controller: passwordController,
                   obscureText: true,
                   decoration: const InputDecoration(
                     labelText: 'Password (minimum 6 characters)',
@@ -234,6 +252,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final roomController = TextEditingController();
+
   bool openingRoom = false;
 
   String cleanID(String value) {
@@ -243,9 +262,11 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void showMessage(String text) {
+  void showMessage(String message) {
+    if (!mounted) return;
+
     ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
+      SnackBar(content: Text(message)),
     );
   }
 
@@ -281,7 +302,7 @@ class _HomeScreenState extends State<HomeScreen> {
       await Navigator.push(
         context,
         MaterialPageRoute(
-          builder: (_) => LiveAudioRoomPage(
+          builder: (context) => LiveAudioRoomPage(
             roomID: roomID,
             userID: userID,
             userName: userName.isEmpty ? 'Ador_User' : userName,
@@ -290,9 +311,7 @@ class _HomeScreenState extends State<HomeScreen> {
         ),
       );
     } catch (e) {
-      if (mounted) {
-        showMessage('রুম খুলতে সমস্যা হয়েছে: $e');
-      }
+      showMessage('রুম খুলতে সমস্যা হয়েছে: $e');
     } finally {
       if (mounted) {
         setState(() => openingRoom = false);
@@ -301,7 +320,11 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Future<void> logout() async {
-    await supabase.auth.signOut();
+    try {
+      await supabase.auth.signOut();
+    } catch (e) {
+      showMessage('Logout সমস্যা: $e');
+    }
   }
 
   @override
@@ -319,7 +342,7 @@ class _HomeScreenState extends State<HomeScreen> {
         title: const Text(
           'ADOR LIVE',
           style: TextStyle(
-            color: green,
+            color: mainGreen,
             fontWeight: FontWeight.bold,
           ),
         ),
@@ -338,7 +361,7 @@ class _HomeScreenState extends State<HomeScreen> {
             children: [
               const Icon(
                 Icons.favorite,
-                color: green,
+                color: mainGreen,
                 size: 75,
               ),
               const SizedBox(height: 15),
@@ -366,7 +389,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton.icon(
-                  onPressed: openingRoom ? null : () => openRoom(true),
+                  onPressed: openingRoom
+                      ? null
+                      : () => openRoom(true),
                   icon: const Icon(Icons.add),
                   label: const Text('CREATE LIVE ROOM'),
                 ),
@@ -376,7 +401,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 height: 52,
                 child: OutlinedButton.icon(
-                  onPressed: openingRoom ? null : () => openRoom(false),
+                  onPressed: openingRoom
+                      ? null
+                      : () => openRoom(false),
                   icon: const Icon(Icons.login),
                   label: const Text('JOIN LIVE ROOM'),
                 ),
@@ -410,16 +437,18 @@ class LiveAudioRoomPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return SafeArea(
-      child: ZegoUIKitPrebuiltLiveAudioRoom(
-        appID: zegoAppID,
-        appSign: zegoAppSign,
-        userID: userID,
-        userName: userName,
-        roomID: roomID,
-        config: isHost
-            ? ZegoUIKitPrebuiltLiveAudioRoomConfig.host()
-            : ZegoUIKitPrebuiltLiveAudioRoomConfig.audience(),
+    return Scaffold(
+      body: SafeArea(
+        child: ZegoUIKitPrebuiltLiveAudioRoom(
+          appID: zegoAppID,
+          appSign: zegoAppSign,
+          userID: userID,
+          userName: userName,
+          roomID: roomID,
+          config: isHost
+              ? ZegoUIKitPrebuiltLiveAudioRoomConfig.host()
+              : ZegoUIKitPrebuiltLiveAudioRoomConfig.audience(),
+        ),
       ),
     );
   }
