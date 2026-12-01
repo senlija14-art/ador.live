@@ -54,9 +54,10 @@ jobs:
           )
 
           if count == 0:
-              raise SystemExit("ERROR: compileSdk line not found")
+              raise SystemExit("ERROR: App compileSdk line not found")
 
           gradle.write_text(content)
+          print("App compileSdk set to 37")
 
           settings = Path("build_proj/android/settings.gradle.kts")
           content = settings.read_text()
@@ -92,6 +93,7 @@ jobs:
                   '<uses-permission android:name="android.permission.'
                   + permission + '" />'
               )
+
               if tag not in content:
                   content = content.replace(
                       "<application",
@@ -112,6 +114,60 @@ jobs:
       - name: Install Dependencies
         working-directory: build_proj
         run: flutter pub get
+
+      - name: Fix Shared Preferences Android SDK
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          import os
+          import re
+
+          cache = Path(
+              os.environ.get(
+                  "PUB_CACHE",
+                  str(Path.home() / ".pub-cache")
+              )
+          )
+
+          package = cache / "hosted" / "pub.dev"
+
+          files = list(
+              package.glob(
+                  "shared_preferences_android-*/android/build.gradle"
+              )
+          ) + list(
+              package.glob(
+                  "shared_preferences_android-*/android/build.gradle.kts"
+              )
+          )
+
+          if not files:
+              raise SystemExit(
+                  "ERROR: shared_preferences_android Gradle file not found"
+              )
+
+          for file in files:
+              content = file.read_text()
+
+              pattern = (
+                  r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)'
+                  r'(?:flutter\.compileSdkVersion|\d+)'
+              )
+
+              updated, count = re.subn(
+                  pattern,
+                  r'\g<1>37',
+                  content
+              )
+
+              if count == 0:
+                  raise SystemExit(
+                      "ERROR: compileSdk setting not found in " + str(file)
+                  )
+
+              file.write_text(updated)
+              print("Updated plugin compileSdk to 37:", file)
+          PY
 
       - name: Build Release APK
         working-directory: build_proj
