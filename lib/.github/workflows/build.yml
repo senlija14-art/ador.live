@@ -24,11 +24,25 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK Platform 37
+        run: |
+          yes | sdkmanager --licenses
+          sdkmanager --install "platforms;android-37.0"
+          sdkmanager --list_installed
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
           channel: stable
           cache: true
+
+      - name: Check Flutter and Dart
+        run: |
+          flutter --version
+          dart --version
 
       - name: Create Android Project
         run: |
@@ -38,26 +52,34 @@ jobs:
             --platforms android \
             build_proj
 
-      - name: Configure Android and Zego
+      - name: Configure Android SDK and Zego
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          import re
 
           gradle = Path("build_proj/android/app/build.gradle.kts")
+
+          if not gradle.exists():
+              raise SystemExit("ERROR: Android app Gradle file not found")
+
           content = gradle.read_text()
 
-          content, count = re.subn(
-              r'(?m)^(\s*compileSdk\s*=\s*).+$',
-              r'\g<1>37',
-              content
-          )
-
-          if count == 0:
-              raise SystemExit("ERROR: App compileSdk line not found")
+          old = "compileSdk = flutter.compileSdkVersion"
+          if old in content:
+              content = content.replace(old, "compileSdk = 37", 1)
+          else:
+              import re
+              content, count = re.subn(
+                  r'(?m)^(\s*compileSdk\s*=\s*).+$',
+                  r'\g<1>37',
+                  content,
+                  count=1
+              )
+              if count == 0:
+                  raise SystemExit("ERROR: compileSdk setting not found")
 
           gradle.write_text(content)
-          print("App compileSdk set to 37")
+          print("App compileSdk configured: 37")
 
           settings = Path("build_proj/android/settings.gradle.kts")
           content = settings.read_text()
@@ -73,6 +95,7 @@ jobs:
               )
 
           settings.write_text(content)
+          print("Zego Maven repositories configured")
 
           manifest = Path(
               "build_proj/android/app/src/main/AndroidManifest.xml"
@@ -102,20 +125,23 @@ jobs:
                   )
 
           manifest.write_text(content)
+          print("Android permissions configured")
           PY
 
-      - name: Copy App Files
+      - name: Copy Ador App Files
         run: |
           cp pubspec.yaml build_proj/pubspec.yaml
           rm -rf build_proj/lib
           mkdir -p build_proj/lib
           cp -R lib/. build_proj/lib/
 
-      - name: Install Dependencies
+      - name: Install Flutter Dependencies
         working-directory: build_proj
-        run: flutter pub get
+        run: |
+          flutter pub get
 
-      - name: Fix Shared Preferences Android SDK
+      - name: Configure Android Plugin SDK
+        working-directory: build_proj
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -129,44 +155,60 @@ jobs:
               )
           )
 
-          package = cache / "hosted" / "pub.dev"
+          root = cache / "hosted" / "pub.dev"
 
-          files = list(
-              package.glob(
-                  "shared_preferences_android-*/android/build.gradle"
-              )
-          ) + list(
-              package.glob(
-                  "shared_preferences_android-*/android/build.gradle.kts"
-              )
-          )
+          if not root.exists():
+              raise SystemExit("ERROR: Pub cache not found")
 
-          if not files:
-              raise SystemExit(
-                  "ERROR: shared_preferences_android Gradle file not found"
-              )
+          required = "permission_handler_android"
+          packages = [
+              "permission_handler_android",
+              "shared_preferences_android"
+          ]
 
-          for file in files:
-              content = file.read_text()
+          required_updated = False
 
-              pattern = (
-                  r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)'
-                  r'(?:flutter\.compileSdkVersion|\d+)'
+          for package in packages:
+              files = (
+                  list(root.glob(package + "-*/android/build.gradle"))
+                  + list(root.glob(package + "-*/android/build.gradle.kts"))
               )
 
-              updated, count = re.subn(
-                  pattern,
-                  r'\g<1>37',
-                  content
-              )
+              if not files:
+                  if package == required:
+                      raise SystemExit(
+                          "ERROR: permission_handler_android not found"
+                      )
+                  print(package, "not installed; skipped")
+                  continue
 
-              if count == 0:
-                  raise SystemExit(
-                      "ERROR: compileSdk setting not found in " + str(file)
+              for file in files:
+                  content = file.read_text()
+
+                  pattern = (
+                      r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)'
+                      r'(?:flutter\.compileSdkVersion|\d+)\s*$'
                   )
 
-              file.write_text(updated)
-              print("Updated plugin compileSdk to 37:", file)
+                  updated, count = re.subn(
+                      pattern,
+                      r'\g<1>37',
+                      content
+                  )
+
+                  if count > 0:
+                      file.write_text(updated)
+                      print("Updated compileSdk 37:", file)
+
+                      if package == required:
+                          required_updated = True
+
+          if not required_updated:
+              raise SystemExit(
+                  "ERROR: Could not configure permission_handler_android SDK"
+              )
+
+          print("Android plugin SDK configuration completed")
           PY
 
       - name: Build Release APK
@@ -176,7 +218,7 @@ jobs:
           ZEGO_APP_SIGN: ${{ secrets.ZEGO_APP_SIGN }}
         run: |
           if [ -z "$ZEGO_APP_ID" ] || [ -z "$ZEGO_APP_SIGN" ]; then
-            echo "ZEGOCLOUD GitHub Secrets are missing."
+            echo "ERROR: ZEGOCLOUD GitHub Secrets are missing."
             exit 1
           fi
 
