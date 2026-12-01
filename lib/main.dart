@@ -1,20 +1,24 @@
+
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_audio_room.dart';
 
-const supabaseUrl = 'https://yoicutbnblnrjytgcehs.supabase.co';
-const supabaseAnonKey =
+const String supabaseUrl =
+    'https://yoicutbnblnrjytgcehs.supabase.co';
+
+const String supabaseAnonKey =
     'sb_publishable_EWLjhL6DbfFbooH8w6IEJg_eLlR0djP';
 
 const int zegoAppID = int.fromEnvironment('ZEGO_APP_ID');
 const String zegoAppSign = String.fromEnvironment('ZEGO_APP_SIGN');
 
-const green = Color(0xFF20D879);
-const darkGreen = Color(0xFF032419);
+const Color green = Color(0xFF20D879);
+const Color darkGreen = Color(0xFF032419);
 
 final supabase = Supabase.instance.client;
 
-void main() async {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await Supabase.initialize(
@@ -87,8 +91,10 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> submit() async {
-    if (email.text.trim().isEmpty ||
-        password.text.length < 6) {
+    final emailValue = email.text.trim();
+    final passwordValue = password.text.trim();
+
+    if (emailValue.isEmpty || passwordValue.length < 6) {
       message('সঠিক Email এবং কমপক্ষে ৬ অক্ষরের Password দিন');
       return;
     }
@@ -98,8 +104,8 @@ class _LoginScreenState extends State<LoginScreen> {
     try {
       if (registerMode) {
         final result = await supabase.auth.signUp(
-          email: email.text.trim(),
-          password: password.text.trim(),
+          email: emailValue,
+          password: passwordValue,
         );
 
         if (!mounted) return;
@@ -111,8 +117,8 @@ class _LoginScreenState extends State<LoginScreen> {
         }
       } else {
         await supabase.auth.signInWithPassword(
-          email: email.text.trim(),
-          password: password.text.trim(),
+          email: emailValue,
+          password: passwordValue,
         );
       }
     } on AuthException catch (e) {
@@ -197,11 +203,13 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                 ),
                 TextButton(
-                  onPressed: () {
-                    setState(() {
-                      registerMode = !registerMode;
-                    });
-                  },
+                  onPressed: loading
+                      ? null
+                      : () {
+                          setState(() {
+                            registerMode = !registerMode;
+                          });
+                        },
                   child: Text(
                     registerMode
                         ? 'Already have an account? Login'
@@ -226,6 +234,7 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final roomController = TextEditingController();
+  bool openingRoom = false;
 
   String cleanID(String value) {
     return value.replaceAll(
@@ -234,44 +243,61 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void openRoom(bool isHost) {
+  void showMessage(String text) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
+  }
+
+  Future<void> openRoom(bool isHost) async {
+    if (openingRoom) return;
+
     if (zegoAppID == 0 || zegoAppSign.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('ZEGOCLOUD AppID ও AppSign সেট করা হয়নি'),
-        ),
-      );
+      showMessage('ZEGOCLOUD AppID অথবা AppSign পাওয়া যায়নি।');
       return;
     }
 
     final roomID = cleanID(roomController.text.trim());
 
     if (roomID.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Room ID লিখুন'),
-        ),
-      );
+      showMessage('Room ID লিখুন।');
       return;
     }
 
-    final user = supabase.auth.currentUser!;
-    final userID = cleanID(user.id);
-    final userName = cleanID(
-      user.email?.split('@').first ?? 'Ador_User',
-    );
+    final user = supabase.auth.currentUser;
 
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => LiveAudioRoomPage(
-          roomID: roomID,
-          userID: userID,
-          userName: userName.isEmpty ? 'Ador_User' : userName,
-          isHost: isHost,
+    if (user == null) {
+      showMessage('প্রথমে Login করুন।');
+      return;
+    }
+
+    final userID = cleanID(user.id);
+    final rawName = user.email?.split('@').first ?? 'Ador_User';
+    final userName = cleanID(rawName);
+
+    setState(() => openingRoom = true);
+
+    try {
+      await Navigator.push(
+        context,
+        MaterialPageRoute(
+          builder: (_) => LiveAudioRoomPage(
+            roomID: roomID,
+            userID: userID,
+            userName: userName.isEmpty ? 'Ador_User' : userName,
+            isHost: isHost,
+          ),
         ),
-      ),
-    );
+      );
+    } catch (e) {
+      if (mounted) {
+        showMessage('রুম খুলতে সমস্যা হয়েছে: $e');
+      }
+    } finally {
+      if (mounted) {
+        setState(() => openingRoom = false);
+      }
+    }
   }
 
   Future<void> logout() async {
@@ -301,6 +327,7 @@ class _HomeScreenState extends State<HomeScreen> {
           IconButton(
             onPressed: logout,
             icon: const Icon(Icons.logout),
+            tooltip: 'Logout',
           ),
         ],
       ),
@@ -339,7 +366,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 height: 52,
                 child: FilledButton.icon(
-                  onPressed: () => openRoom(true),
+                  onPressed: openingRoom ? null : () => openRoom(true),
                   icon: const Icon(Icons.add),
                   label: const Text('CREATE LIVE ROOM'),
                 ),
@@ -349,7 +376,7 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: double.infinity,
                 height: 52,
                 child: OutlinedButton.icon(
-                  onPressed: () => openRoom(false),
+                  onPressed: openingRoom ? null : () => openRoom(false),
                   icon: const Icon(Icons.login),
                   label: const Text('JOIN LIVE ROOM'),
                 ),
