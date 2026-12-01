@@ -5,19 +5,12 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: '^3.14.0'
+  sdk: '>=3.0.0 <4.0.0'
 
 dependencies:
   flutter:
     sdk: flutter
   cupertino_icons: ^1.0.8
-  zego_uikit_prebuilt_live_audio_room: ^3.16.12
-  supabase_flutter: ^2.10.0
-  image_picker: ^1.1.2
-  shared_preferences: ^2.3.2
 
 flutter:
   uses-material-design: true
-
-  assets:
-    - assets/room_themes/
