@@ -1,15 +1,12 @@
 import 'dart:async';
 import 'dart:math';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:zego_uikit/zego_uikit.dart';
 import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_audio_room.dart';
-import 'wallet_page.dart';
+import 'home_screen.dart';
 import 'profile_page.dart';
-import 'room_theme.dart';
 
 const int zegoAppID = 1215236018;
 const String zegoAppSign = 'd0deabfd9623d2c75ef2dc3f2fd5a80bb46f979c9c9c73171b5e421a15eb102d';
@@ -104,9 +101,7 @@ class FramedAvatar extends StatelessWidget {
           ),
           child: CircleAvatar(
             backgroundColor: const Color(0xFF331B5E),
-            backgroundImage: (avatarUrl != null && avatarUrl!.isNotEmpty)
-                ? NetworkImage(avatarUrl!)
-                : null,
+            backgroundImage: (avatarUrl != null && avatarUrl!.isNotEmpty) ? NetworkImage(avatarUrl!) : null,
             child: (avatarUrl == null || avatarUrl!.isEmpty)
                 ? Text(
                     letter,
@@ -322,7 +317,6 @@ class _MainShellState extends State<MainShell> {
   int _tab = 0;
   Map<String, dynamic>? myProfile;
   Set<String> followingIds = {};
-  String selectedCategory = 'সব';
   String searchQuery = '';
 
   @override
@@ -413,10 +407,7 @@ class _MainShellState extends State<MainShell> {
             children: [
               TextField(
                 controller: titleCtrl,
-                decoration: const InputDecoration(
-                  labelText: 'রুমের নাম (যেমন: রাতের আড্ডা)',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'রুমের নাম (যেমন: রাতের আড্ডা)', border: OutlineInputBorder()),
               ),
               const SizedBox(height: 12),
               DropdownButtonFormField<String>(
@@ -480,196 +471,70 @@ class _MainShellState extends State<MainShell> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        backgroundColor: const Color(0xFF231147),
-        title: const Row(
-          children: [
-            Icon(Icons.mic, color: Colors.pinkAccent),
-            SizedBox(width: 8),
-            Text('আদর লাইভ', style: TextStyle(fontWeight: FontWeight.bold)),
-          ],
-        ),
-        actions: [
-          Container(
-            margin: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
-            decoration: BoxDecoration(
-              color: Colors.amber.withOpacity(0.18),
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(color: Colors.amber.withOpacity(0.5)),
+      appBar: (_tab == 0 || _tab == 4)
+          ? null
+          : AppBar(
+              backgroundColor: const Color(0xFF231147),
+              title: const Text('ফলো ও বন্ধু', style: TextStyle(fontWeight: FontWeight.bold)),
             ),
-            child: Row(
-              children: [
-                const Text('🪙', style: TextStyle(fontSize: 14)),
-                const SizedBox(width: 4),
-                Text('${myProfile!['coins'] ?? 0}', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
-              ],
-            ),
-          ),
-        ],
-      ),
       body: IndexedStack(
         index: _tab,
         children: [
-          _buildLiveRoomsTab(),
+          PartyHomeView(
+            myProfile: myProfile!,
+            onCreateRoom: _showCreateRoomDialog,
+            onJoinRoom: (id, title, isHost, seats) =>
+                _joinRoom(roomId: id, roomTitle: title, isHost: isHost, seatCount: seats),
+            onOpenFollowing: () => setState(() => _tab = 2),
+            onOpenProfile: () => setState(() => _tab = 4),
+          ),
+          _buildGamesTab(),
+          _buildFollowingTab(),
           _buildFollowingTab(),
           ProfilePage(profile: myProfile),
         ],
       ),
-      floatingActionButton: _tab == 0
-          ? FloatingActionButton.extended(
-              backgroundColor: Colors.pinkAccent,
-              foregroundColor: Colors.white,
-              onPressed: _showCreateRoomDialog,
-              icon: const Icon(Icons.add_call),
-              label: const Text('রুম খুলুন'),
-            )
-          : null,
       bottomNavigationBar: BottomNavigationBar(
         currentIndex: _tab,
-        backgroundColor: const Color(0xFF1C0D38),
-        selectedItemColor: Colors.pinkAccent,
-        unselectedItemColor: Colors.white60,
+        type: BottomNavigationBarType.fixed,
+        backgroundColor: Colors.white,
+        selectedItemColor: const Color(0xFF00C97B),
+        unselectedItemColor: Colors.black45,
+        showSelectedLabels: false,
+        showUnselectedLabels: false,
         onTap: (i) {
           setState(() => _tab = i);
           _refreshMyProfile();
           _refreshFollows();
         },
         items: const [
-          BottomNavigationBarItem(icon: Icon(Icons.home), label: 'লাইভ রুম'),
-          BottomNavigationBarItem(icon: Icon(Icons.favorite), label: 'ফলো ও বন্ধু'),
-          BottomNavigationBarItem(icon: Icon(Icons.person), label: 'প্রোফাইল'),
+          BottomNavigationBarItem(icon: Icon(Icons.home_rounded, size: 28), label: 'Home'),
+          BottomNavigationBarItem(icon: Icon(Icons.sports_esports_outlined, size: 26), label: 'Games'),
+          BottomNavigationBarItem(icon: Icon(Icons.public, size: 26), label: 'Discover'),
+          BottomNavigationBarItem(icon: Icon(Icons.chat_bubble_outline_rounded, size: 24), label: 'Chat'),
+          BottomNavigationBarItem(icon: Icon(Icons.person_outline_rounded, size: 28), label: 'Profile'),
         ],
       ),
     );
   }
 
-  Widget _buildLiveRoomsTab() {
-    final categories = ['সব', 'আড্ডা', 'গানের আসর', 'কবিতা', 'গেম'];
-    return Column(
-      children: [
-        SizedBox(
-          height: 50,
-          child: ListView.builder(
-            scrollDirection: Axis.horizontal,
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            itemCount: categories.length,
-            itemBuilder: (_, i) {
-              final cat = categories[i];
-              final active = selectedCategory == cat;
-              return Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: ChoiceChip(
-                  label: Text(cat),
-                  selected: active,
-                  selectedColor: Colors.pinkAccent,
-                  onSelected: (_) => setState(() => selectedCategory = cat),
-                ),
-              );
-            },
+  Widget _buildGamesTab() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          const Icon(Icons.sports_esports, size: 70, color: Colors.pinkAccent),
+          const SizedBox(height: 12),
+          const Text('মিনি গেমস আসছে শীঘ্রই!', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 12),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFF00C97B)),
+            onPressed: _showCreateRoomDialog,
+            icon: const Icon(Icons.mic),
+            label: const Text('ভয়েস রুম খুলুন'),
           ),
-        ),
-        Expanded(
-          child: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: supabase.from('rooms').stream(primaryKey: ['id']).eq('is_live', true).order('created_at', ascending: false),
-            builder: (context, snapshot) {
-              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
-              var rooms = snapshot.data!;
-              if (selectedCategory != 'সব') {
-                rooms = rooms.where((r) => r['category'] == selectedCategory).toList();
-              }
-              if (rooms.isEmpty) {
-                return Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      const Icon(Icons.mic_off, size: 64, color: Colors.white30),
-                      const SizedBox(height: 12),
-                      const Text('এখন কোনো রুম লাইভে নেই!', style: TextStyle(fontSize: 16)),
-                      const SizedBox(height: 8),
-                      ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(backgroundColor: Colors.pinkAccent),
-                        onPressed: _showCreateRoomDialog,
-                        icon: const Icon(Icons.mic),
-                        label: const Text('প্রথম রুমটি আপনি খুলুন'),
-                      ),
-                    ],
-                  ),
-                );
-              }
-              return GridView.builder(
-                padding: const EdgeInsets.all(14),
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  crossAxisSpacing: 12,
-                  mainAxisSpacing: 12,
-                  childAspectRatio: 1.05,
-                ),
-                itemCount: rooms.length,
-                itemBuilder: (_, i) {
-                  final r = rooms[i];
-                  final isMyRoom = r['host_id'] == widget.myUserId;
-                  return InkWell(
-                    onTap: () => _joinRoom(
-                      roomId: r['id'],
-                      roomTitle: r['title'],
-                      isHost: isMyRoom,
-                      seatCount: (r['seat_count'] as int?) ?? 8,
-                    ),
-                    child: Container(
-                      padding: const EdgeInsets.all(12),
-                      decoration: BoxDecoration(
-                        gradient: const LinearGradient(
-                          colors: [Color(0xFF33186B), Color(0xFF52185E)],
-                          begin: Alignment.topLeft,
-                          end: Alignment.bottomRight,
-                        ),
-                        borderRadius: BorderRadius.circular(18),
-                        border: Border.all(color: Colors.pinkAccent.withOpacity(0.35)),
-                      ),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                        children: [
-                          Row(
-                            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                            children: [
-                              Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(color: Colors.pinkAccent, borderRadius: BorderRadius.circular(10)),
-                                child: Text('🔴 ${r['category'] ?? 'লাইভ'}', style: const TextStyle(fontSize: 10)),
-                              ),
-                              const Icon(Icons.graphic_eq, color: Colors.greenAccent, size: 18),
-                            ],
-                          ),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                r['title'] ?? 'ভয়েস রুম',
-                                maxLines: 2,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
-                              ),
-                              const SizedBox(height: 6),
-                              Text(
-                                '👑 হোস্ট: ${r['host_name'] ?? 'User'}',
-                                maxLines: 1,
-                                overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(color: Colors.white70, fontSize: 12),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                    ),
-                  );
-                },
-              );
-            },
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
@@ -895,7 +760,7 @@ Future<void> showUserProfileSheet({
     ),
   );
 }
-// === অংশ ১ শেষ (এর নিচে অংশ ২ বসবে) ===
+
 class VoiceRoomPage extends StatefulWidget {
   final String roomID;
   final String roomTitle;
@@ -1039,18 +904,13 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF152019),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
-              '🎙️ রুমের সিট সংখ্যা পরিবর্তন করুন',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
+            const Text('🎙️ রুমের সিট সংখ্যা পরিবর্তন করুন', style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 14),
             Wrap(
               spacing: 10,
@@ -1078,17 +938,14 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
 
   void _openGiftSheet({String? preselectedUserId}) {
     final users = ZegoUIKit().getAllUsers();
-    String? targetId = preselectedUserId ??
-        (users.isNotEmpty ? users.first.id : widget.myProfile['id']);
+    String? targetId = preselectedUserId ?? (users.isNotEmpty ? users.first.id : widget.myProfile['id']);
     GiftItem selectedGift = appGifts.first;
     bool sending = false;
 
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF152019),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => Padding(
           padding: const EdgeInsets.all(16),
@@ -1109,12 +966,11 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                 child: ListView(
                   scrollDirection: Axis.horizontal,
                   children: users.map((u) {
-                    final selected = u.id == targetId;
                     return Padding(
                       padding: const EdgeInsets.only(right: 8),
                       child: ChoiceChip(
                         label: Text(u.name),
-                        selected: selected,
+                        selected: u.id == targetId,
                         selectedColor: Colors.pinkAccent,
                         onSelected: (_) => setS(() => targetId = u.id),
                       ),
@@ -1231,9 +1087,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
     showModalBottomSheet(
       context: context,
       backgroundColor: const Color(0xFF152019),
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
       builder: (ctx) => Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -1283,7 +1137,6 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
 
     config.turnOnMicrophoneWhenJoining = widget.isHost;
     config.useSpeakerWhenJoining = true;
-    config.topMenuBar.showLeaveButton = false;
     config.topMenuBar.buttons = [];
 
     config.seat.layout = ZegoLiveAudioRoomLayoutConfig(
@@ -1303,10 +1156,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
       if (user != null || seatNumber.isEmpty) return const SizedBox.shrink();
       return Align(
         alignment: Alignment.bottomCenter,
-        child: Text(
-          seatNumber,
-          style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w500),
-        ),
+        child: Text(seatNumber, style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w500)),
       );
     };
 
@@ -1415,7 +1265,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
             Positioned(
               top: 6,
               left: 12,
-              right: 12,
+              right: 52,
               child: Column(
                 children: [
                   Row(
@@ -1423,10 +1273,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                     children: [
                       Container(
                         padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
-                        decoration: BoxDecoration(
-                          color: Colors.white.withOpacity(0.12),
-                          borderRadius: BorderRadius.circular(30),
-                        ),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), borderRadius: BorderRadius.circular(30)),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,
                           children: [
@@ -1441,7 +1288,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
                                 ConstrainedBox(
-                                  constraints: const BoxConstraints(maxWidth: 125),
+                                  constraints: const BoxConstraints(maxWidth: 115),
                                   child: Text(
                                     widget.roomTitle,
                                     overflow: TextOverflow.ellipsis,
@@ -1451,43 +1298,27 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                                 Text('ID: ${_myProfile['id']}', style: const TextStyle(color: Colors.white60, fontSize: 10)),
                               ],
                             ),
-                            const SizedBox(width: 10),
+                            const SizedBox(width: 8),
                             InkWell(
                               onTap: () => setState(() => _showNotice = !_showNotice),
                               child: const Icon(Icons.assignment_outlined, color: Colors.white70, size: 20),
                             ),
-                            const SizedBox(width: 4),
                           ],
                         ),
                       ),
-                      Row(
-                        children: [
-                          if (widget.isHost)
-                            InkWell(
-                              onTap: _openSeatCountSheet,
-                              child: Container(
-                                margin: const EdgeInsets.only(right: 8),
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                                decoration: BoxDecoration(
-                                  color: Colors.green.withOpacity(0.28),
-                                  borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: Colors.greenAccent.withOpacity(0.5)),
-                                ),
-                                child: Text(
-                                  '$_seatCount সিট ⚙️',
-                                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
-                                ),
-                              ),
+                      if (widget.isHost)
+                        InkWell(
+                          onTap: _openSeatCountSheet,
+                          child: Container(
+                            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                            decoration: BoxDecoration(
+                              color: Colors.green.withOpacity(0.28),
+                              borderRadius: BorderRadius.circular(20),
+                              border: Border.all(color: Colors.greenAccent.withOpacity(0.5)),
                             ),
-                          InkWell(
-                            onTap: () => Navigator.pop(context),
-                            child: const Padding(
-                              padding: EdgeInsets.all(6),
-                              child: Icon(Icons.power_settings_new, color: Colors.white, size: 26),
-                            ),
+                            child: Text('$_seatCount সিট ⚙️', style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold)),
                           ),
-                        ],
-                      ),
+                        ),
                     ],
                   ),
                   const SizedBox(height: 8),
@@ -1554,10 +1385,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                     ),
                     Container(
                       padding: const EdgeInsets.all(10),
-                      decoration: BoxDecoration(
-                        color: Colors.black.withOpacity(0.45),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
+                      decoration: BoxDecoration(color: Colors.black.withOpacity(0.45), borderRadius: BorderRadius.circular(12)),
                       child: const Text(
                         'Welcome to the room! সবার সাথে ভদ্র ও সুন্দরভাবে আড্ডা দিন। যেকোনো অশালীন আচরণ নিষিদ্ধ।',
                         style: TextStyle(color: Colors.white70, fontSize: 11),
