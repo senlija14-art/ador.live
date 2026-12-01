@@ -1,3 +1,4 @@
+
 name: Build Ador Live APK
 
 on:
@@ -29,9 +30,6 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Check Flutter Version
-        run: flutter --version
-
       - name: Create Android Project
         run: |
           flutter create \
@@ -40,67 +38,72 @@ jobs:
             --platforms android \
             build_proj
 
-      - name: Configure Android for Zego
+      - name: Configure Android SDK and Zego
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           gradle = Path("build_proj/android/app/build.gradle.kts")
           content = gradle.read_text()
-          content = content.replace(
-              "compileSdk = flutter.compileSdkVersion",
-              "compileSdk = 37"
+
+          content, count = re.subn(
+              r'(?m)^(\s*compileSdk\s*=\s*).+$',
+              r'\g<1>37',
+              content
           )
+
+          if count == 0:
+              raise SystemExit("ERROR: compileSdk line not found")
+
           gradle.write_text(content)
+          print("Android compileSdk set to 37")
 
           settings = Path("build_proj/android/settings.gradle.kts")
           content = settings.read_text()
 
           if "maven.zego.im" not in content:
-              start = content.find("dependencyResolutionManagement")
-              pos = content.find("mavenCentral()", start)
+              marker = "mavenCentral()"
+              if marker not in content:
+                  raise SystemExit("ERROR: mavenCentral not found")
 
-              if start == -1 or pos == -1:
-                  raise SystemExit("Gradle repository section not found")
-
-              pos += len("mavenCentral()")
-              content = (
-                  content[:pos]
-                  + '\n        maven(url = "https://maven.zego.im")'
-                  + '\n        maven(url = "https://www.jitpack.io")'
-                  + content[pos:]
+              content = content.replace(
+                  marker,
+                  marker + '\n        maven(url = "https://maven.zego.im")'
+                  + '\n        maven(url = "https://www.jitpack.io")',
+                  1
               )
 
           settings.write_text(content)
 
-          manifest = Path(
-              "build_proj/android/app/src/main/AndroidManifest.xml"
-          )
+          manifest = Path("build_proj/android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
 
           permissions = [
-              "    <uses-permission android:name=\"android.permission.INTERNET\" />",
-              "    <uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\" />",
-              "    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />",
-              "    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />",
-              "    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />",
-              "    <uses-permission android:name=\"android.permission.BLUETOOTH\" />",
-              "    <uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
+              "INTERNET",
+              "ACCESS_NETWORK_STATE",
+              "ACCESS_WIFI_STATE",
+              "RECORD_AUDIO",
+              "MODIFY_AUDIO_SETTINGS",
+              "WAKE_LOCK"
           ]
 
           for permission in permissions:
-              name = permission.split('"')[1]
-              if name not in content:
+              tag = (
+                  '<uses-permission android:name="android.permission.'
+                  + permission + '" />'
+              )
+              if tag not in content:
                   content = content.replace(
                       "<application",
-                      permission + "\n    <application",
+                      "    " + tag + "\n    <application",
                       1
                   )
 
           manifest.write_text(content)
           PY
 
-      - name: Copy App Code
+      - name: Copy App Files
         run: |
           cp pubspec.yaml build_proj/pubspec.yaml
           rm -rf build_proj/lib
