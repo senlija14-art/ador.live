@@ -1,4 +1,3 @@
-
 name: Build Ador Live APK
 
 on:
@@ -30,6 +29,9 @@ jobs:
           channel: stable
           cache: true
 
+      - name: Check Flutter Version
+        run: flutter --version
+
       - name: Create Android Project
         run: |
           flutter create \
@@ -40,11 +42,63 @@ jobs:
 
       - name: Configure Android for Zego
         run: |
-          sed -i 's/compileSdk = flutter.compileSdkVersion/compileSdk = 37/' build_proj/android/app/build.gradle.kts
+          python3 - <<'PY'
+          from pathlib import Path
 
-          sed -i '/mavenCentral()/a\        maven(url = "https://maven.zego.im")\n        maven(url = "https://www.jitpack.io")' build_proj/android/settings.gradle.kts
+          gradle = Path("build_proj/android/app/build.gradle.kts")
+          content = gradle.read_text()
+          content = content.replace(
+              "compileSdk = flutter.compileSdkVersion",
+              "compileSdk = 37"
+          )
+          gradle.write_text(content)
 
-          sed -i '/<application/i\    <uses-permission android:name="android.permission.INTERNET" />\n    <uses-permission android:name="android.permission.RECORD_AUDIO" />\n    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />' build_proj/android/app/src/main/AndroidManifest.xml
+          settings = Path("build_proj/android/settings.gradle.kts")
+          content = settings.read_text()
+
+          if "maven.zego.im" not in content:
+              start = content.find("dependencyResolutionManagement")
+              pos = content.find("mavenCentral()", start)
+
+              if start == -1 or pos == -1:
+                  raise SystemExit("Gradle repository section not found")
+
+              pos += len("mavenCentral()")
+              content = (
+                  content[:pos]
+                  + '\n        maven(url = "https://maven.zego.im")'
+                  + '\n        maven(url = "https://www.jitpack.io")'
+                  + content[pos:]
+              )
+
+          settings.write_text(content)
+
+          manifest = Path(
+              "build_proj/android/app/src/main/AndroidManifest.xml"
+          )
+          content = manifest.read_text()
+
+          permissions = [
+              "    <uses-permission android:name=\"android.permission.INTERNET\" />",
+              "    <uses-permission android:name=\"android.permission.ACCESS_WIFI_STATE\" />",
+              "    <uses-permission android:name=\"android.permission.ACCESS_NETWORK_STATE\" />",
+              "    <uses-permission android:name=\"android.permission.RECORD_AUDIO\" />",
+              "    <uses-permission android:name=\"android.permission.MODIFY_AUDIO_SETTINGS\" />",
+              "    <uses-permission android:name=\"android.permission.BLUETOOTH\" />",
+              "    <uses-permission android:name=\"android.permission.WAKE_LOCK\" />",
+          ]
+
+          for permission in permissions:
+              name = permission.split('"')[1]
+              if name not in content:
+                  content = content.replace(
+                      "<application",
+                      permission + "\n    <application",
+                      1
+                  )
+
+          manifest.write_text(content)
+          PY
 
       - name: Copy App Code
         run: |
@@ -59,7 +113,18 @@ jobs:
 
       - name: Build Release APK
         working-directory: build_proj
-        run: flutter build apk --release
+        env:
+          ZEGO_APP_ID: ${{ secrets.ZEGO_APP_ID }}
+          ZEGO_APP_SIGN: ${{ secrets.ZEGO_APP_SIGN }}
+        run: |
+          if [ -z "$ZEGO_APP_ID" ] || [ -z "$ZEGO_APP_SIGN" ]; then
+            echo "ZEGOCLOUD GitHub Secrets are missing."
+            exit 1
+          fi
+
+          flutter build apk --release \
+            --dart-define=ZEGO_APP_ID="$ZEGO_APP_ID" \
+            --dart-define=ZEGO_APP_SIGN="$ZEGO_APP_SIGN"
 
       - name: Upload Ador Live APK
         uses: actions/upload-artifact@v4
