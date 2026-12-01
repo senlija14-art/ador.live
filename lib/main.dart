@@ -35,55 +35,16 @@ class OutfitFrame {
 }
 
 const List<OutfitFrame> appFrames = [
-  OutfitFrame(
-    id: 'none',
-    name: 'সাধারণ',
-    emoji: '⚪',
-    price: 0,
-    colors: [Colors.white24, Colors.white24],
-  ),
-  OutfitFrame(
-    id: 'gold',
-    name: 'গোল্ডেন ক্রাউন',
-    emoji: '👑',
-    price: 200,
-    colors: [Color(0xFFFFD700), Color(0xFFFF8C00)],
-  ),
-  OutfitFrame(
-    id: 'fire',
-    name: 'ফায়ার ড্রাগন',
-    emoji: '🔥',
-    price: 400,
-    colors: [Color(0xFFFF1744), Color(0xFFFF9100)],
-  ),
-  OutfitFrame(
-    id: 'rose',
-    name: 'পিঙ্ক রোজ',
-    emoji: '🌸',
-    price: 300,
-    colors: [Color(0xFFFF4081), Color(0xFFE040FB)],
-  ),
-  OutfitFrame(
-    id: 'diamond',
-    name: 'ডায়মন্ড কুইন',
-    emoji: '💎',
-    price: 700,
-    colors: [Color(0xFF00E5FF), Color(0xFF2979FF)],
-  ),
-  OutfitFrame(
-    id: 'cyber',
-    name: 'নিয়ন সাইবার',
-    emoji: '⚡',
-    price: 500,
-    colors: [Color(0xFF00E676), Color(0xFF651FFF)],
-  ),
+  OutfitFrame(id: 'none', name: 'সাধারণ', emoji: '⚪', price: 0, colors: [Colors.white24, Colors.white24]),
+  OutfitFrame(id: 'gold', name: 'গোল্ডেন ক্রাউন', emoji: '👑', price: 200, colors: [Color(0xFFFFD700), Color(0xFFFF8C00)]),
+  OutfitFrame(id: 'fire', name: 'ফায়ার ড্রাগন', emoji: '🔥', price: 400, colors: [Color(0xFFFF1744), Color(0xFFFF9100)]),
+  OutfitFrame(id: 'rose', name: 'পিঙ্ক রোজ', emoji: '🌸', price: 300, colors: [Color(0xFFFF4081), Color(0xFFE040FB)]),
+  OutfitFrame(id: 'diamond', name: 'ডায়মন্ড কুইন', emoji: '💎', price: 700, colors: [Color(0xFF00E5FF), Color(0xFF2979FF)]),
+  OutfitFrame(id: 'cyber', name: 'নিয়ন সাইবার', emoji: '⚡', price: 500, colors: [Color(0xFF00E676), Color(0xFF651FFF)]),
 ];
 
 OutfitFrame getFrameById(String? id) {
-  return appFrames.firstWhere(
-    (f) => f.id == id,
-    orElse: () => appFrames.first,
-  );
+  return appFrames.firstWhere((f) => f.id == id, orElse: () => appFrames.first);
 }
 
 class GiftItem {
@@ -138,13 +99,7 @@ class FramedAvatar extends StatelessWidget {
             shape: BoxShape.circle,
             gradient: LinearGradient(colors: frame.colors),
             boxShadow: hasFrame
-                ? [
-                    BoxShadow(
-                      color: frame.colors.first.withOpacity(0.55),
-                      blurRadius: 10,
-                      spreadRadius: 1,
-                    )
-                  ]
+                ? [BoxShadow(color: frame.colors.first.withOpacity(0.55), blurRadius: 10, spreadRadius: 1)]
                 : null,
           ),
           child: CircleAvatar(
@@ -155,11 +110,7 @@ class FramedAvatar extends StatelessWidget {
             child: (avatarUrl == null || avatarUrl!.isEmpty)
                 ? Text(
                     letter,
-                    style: TextStyle(
-                      fontSize: size * 0.38,
-                      fontWeight: FontWeight.bold,
-                      color: Colors.white,
-                    ),
+                    style: TextStyle(fontSize: size * 0.38, fontWeight: FontWeight.bold, color: Colors.white),
                   )
                 : null,
           ),
@@ -167,10 +118,7 @@ class FramedAvatar extends StatelessWidget {
         if (hasFrame)
           Positioned(
             top: -6,
-            child: Text(
-              frame.emoji,
-              style: TextStyle(fontSize: size * 0.30),
-            ),
+            child: Text(frame.emoji, style: TextStyle(fontSize: size * 0.30)),
           ),
       ],
     );
@@ -179,10 +127,7 @@ class FramedAvatar extends StatelessWidget {
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  await Supabase.initialize(
-    url: supabaseUrl,
-    anonKey: supabaseAnonKey,
-  );
+  await Supabase.initialize(url: supabaseUrl, anonKey: supabaseAnonKey);
   final prefs = await SharedPreferences.getInstance();
   final savedUserId = prefs.getString('ador_user_id');
   runApp(AdorLiveApp(initialUserId: savedUserId));
@@ -200,14 +145,9 @@ class AdorLiveApp extends StatelessWidget {
       theme: ThemeData.dark().copyWith(
         scaffoldBackgroundColor: const Color(0xFF130926),
         primaryColor: Colors.pinkAccent,
-        colorScheme: const ColorScheme.dark(
-          primary: Colors.pinkAccent,
-          secondary: Colors.amber,
-        ),
+        colorScheme: const ColorScheme.dark(primary: Colors.pinkAccent, secondary: Colors.amber),
       ),
-      home: initialUserId != null
-          ? MainShell(myUserId: initialUserId!)
-          : const AuthScreen(),
+      home: initialUserId != null ? MainShell(myUserId: initialUserId!) : const AuthScreen(),
     );
   }
 }
@@ -245,11 +185,7 @@ class _AuthScreenState extends State<AuthScreen> {
           setState(() => loading = false);
           return;
         }
-        final existing = await supabase
-            .from('profiles')
-            .select()
-            .eq('username', username)
-            .maybeSingle();
+        final existing = await supabase.from('profiles').select().eq('username', username).maybeSingle();
         if (existing != null) {
           _msg('এই ইউজারনেম আগেই নেওয়া হয়েছে, অন্যটি দিন');
           setState(() => loading = false);
@@ -267,12 +203,7 @@ class _AuthScreenState extends State<AuthScreen> {
           'owned_frames': ['none', 'gold'],
         }).select().single();
       } else {
-        user = await supabase
-            .from('profiles')
-            .select()
-            .eq('username', username)
-            .eq('pin', pin)
-            .maybeSingle();
+        user = await supabase.from('profiles').select().eq('username', username).eq('pin', pin).maybeSingle();
         if (user == null) {
           _msg('ইউজারনেম বা পিন ভুল হয়েছে! নতুন হলে "নতুন অ্যাকাউন্ট" চাপুন');
           setState(() => loading = false);
@@ -283,10 +214,7 @@ class _AuthScreenState extends State<AuthScreen> {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('ador_user_id', user['id']);
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => MainShell(myUserId: user!['id'])),
-      );
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => MainShell(myUserId: user!['id'])));
     } catch (e) {
       _msg('ত্রুটি হয়েছে: $e');
     } finally {
@@ -311,25 +239,13 @@ class _AuthScreenState extends State<AuthScreen> {
                   padding: const EdgeInsets.all(22),
                   decoration: const BoxDecoration(
                     shape: BoxShape.circle,
-                    gradient: LinearGradient(
-                      colors: [Colors.pinkAccent, Colors.deepPurple],
-                    ),
+                    gradient: LinearGradient(colors: [Colors.pinkAccent, Colors.deepPurple]),
                   ),
                   child: const Icon(Icons.mic, size: 54, color: Colors.white),
                 ),
                 const SizedBox(height: 16),
-                const Text(
-                  'আদর লাইভ',
-                  style: TextStyle(
-                    fontSize: 30,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.pinkAccent,
-                  ),
-                ),
-                const Text(
-                  'রিয়েল ভয়েস গ্রুপ চ্যাট ও আড্ডা',
-                  style: TextStyle(color: Colors.white70),
-                ),
+                const Text('আদর লাইভ', style: TextStyle(fontSize: 30, fontWeight: FontWeight.bold, color: Colors.pinkAccent)),
+                const Text('রিয়েল ভয়েস গ্রুপ চ্যাট ও আড্ডা', style: TextStyle(color: Colors.white70)),
                 const SizedBox(height: 30),
                 if (isRegister) ...[
                   TextField(
@@ -337,9 +253,7 @@ class _AuthScreenState extends State<AuthScreen> {
                     decoration: InputDecoration(
                       labelText: 'আপনার নাম (যেমন: রিমন)',
                       prefixIcon: const Icon(Icons.badge),
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                   ),
                   const SizedBox(height: 14),
@@ -349,9 +263,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   decoration: InputDecoration(
                     labelText: 'ইউজারনেম বা মোবাইল নম্বর',
                     prefixIcon: const Icon(Icons.person),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
                 const SizedBox(height: 14),
@@ -362,9 +274,7 @@ class _AuthScreenState extends State<AuthScreen> {
                   decoration: InputDecoration(
                     labelText: '৪ ডিজিটের পিন (যেমন: 1234)',
                     prefixIcon: const Icon(Icons.lock),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
+                    border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
                   ),
                 ),
                 const SizedBox(height: 22),
@@ -375,26 +285,19 @@ class _AuthScreenState extends State<AuthScreen> {
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.pinkAccent,
                       foregroundColor: Colors.white,
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     ),
                     onPressed: loading ? null : _submit,
                     child: loading
                         ? const CircularProgressIndicator(color: Colors.white)
-                        : Text(
-                            isRegister ? 'অ্যাকাউন্ট তৈরি করুন' : 'লগইন করুন',
-                            style: const TextStyle(fontSize: 16),
-                          ),
+                        : Text(isRegister ? 'অ্যাকাউন্ট তৈরি করুন' : 'লগইন করুন', style: const TextStyle(fontSize: 16)),
                   ),
                 ),
                 const SizedBox(height: 12),
                 TextButton(
                   onPressed: () => setState(() => isRegister = !isRegister),
                   child: Text(
-                    isRegister
-                        ? 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন'
-                        : 'নতুন ইউজার? নতুন অ্যাকাউন্ট খুলুন',
+                    isRegister ? 'আগে থেকেই অ্যাকাউন্ট আছে? লগইন করুন' : 'নতুন ইউজার? নতুন অ্যাকাউন্ট খুলুন',
                     style: const TextStyle(color: Colors.amber),
                   ),
                 ),
@@ -434,29 +337,19 @@ class _MainShellState extends State<MainShell> {
   }
 
   Future<void> _refreshMyProfile() async {
-    final res = await supabase
-        .from('profiles')
-        .select()
-        .eq('id', widget.myUserId)
-        .maybeSingle();
+    final res = await supabase.from('profiles').select().eq('id', widget.myUserId).maybeSingle();
     if (res != null && mounted) {
       setState(() => myProfile = res);
     } else if (res == null && mounted) {
       final prefs = await SharedPreferences.getInstance();
       await prefs.remove('ador_user_id');
       if (!mounted) return;
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const AuthScreen()),
-      );
+      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const AuthScreen()));
     }
   }
 
   Future<void> _refreshFollows() async {
-    final rows = await supabase
-        .from('follows')
-        .select('following_id')
-        .eq('follower_id', widget.myUserId);
+    final rows = await supabase.from('follows').select('following_id').eq('follower_id', widget.myUserId);
     if (mounted) {
       setState(() {
         followingIds = rows.map((r) => r['following_id'].toString()).toSet();
@@ -467,17 +360,10 @@ class _MainShellState extends State<MainShell> {
   Future<void> _toggleFollow(String targetId) async {
     if (targetId == widget.myUserId) return;
     if (followingIds.contains(targetId)) {
-      await supabase
-          .from('follows')
-          .delete()
-          .eq('follower_id', widget.myUserId)
-          .eq('following_id', targetId);
+      await supabase.from('follows').delete().eq('follower_id', widget.myUserId).eq('following_id', targetId);
       setState(() => followingIds.remove(targetId));
     } else {
-      await supabase.from('follows').insert({
-        'follower_id': widget.myUserId,
-        'following_id': targetId,
-      });
+      await supabase.from('follows').insert({'follower_id': widget.myUserId, 'following_id': targetId});
       setState(() => followingIds.add(targetId));
     }
   }
@@ -486,6 +372,7 @@ class _MainShellState extends State<MainShell> {
     required String roomId,
     required String roomTitle,
     required bool isHost,
+    int seatCount = 8,
   }) async {
     if (myProfile == null) return;
     await supabase.from('profiles').update({
@@ -502,6 +389,7 @@ class _MainShellState extends State<MainShell> {
           roomTitle: roomTitle,
           myProfile: myProfile!,
           isHost: isHost,
+          initialSeatCount: seatCount,
         ),
       ),
     );
@@ -512,6 +400,8 @@ class _MainShellState extends State<MainShell> {
   void _showCreateRoomDialog() {
     final titleCtrl = TextEditingController();
     String category = 'আড্ডা';
+    int seatCount = 8;
+
     showDialog(
       context: context,
       builder: (ctx) => StatefulBuilder(
@@ -532,22 +422,29 @@ class _MainShellState extends State<MainShell> {
               DropdownButtonFormField<String>(
                 value: category,
                 dropdownColor: const Color(0xFF231147),
-                decoration: const InputDecoration(
-                  labelText: 'ক্যাটাগরি',
-                  border: OutlineInputBorder(),
-                ),
+                decoration: const InputDecoration(labelText: 'ক্যাটাগরি', border: OutlineInputBorder()),
                 items: ['আড্ডা', 'গানের আসর', 'কবিতা', 'গেম']
                     .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                     .toList(),
                 onChanged: (v) => setD(() => category = v ?? 'আড্ডা'),
               ),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<int>(
+                value: seatCount,
+                dropdownColor: const Color(0xFF231147),
+                decoration: const InputDecoration(labelText: 'সিট সংখ্যা', border: OutlineInputBorder()),
+                items: const [
+                  DropdownMenuItem(value: 8, child: Text('৮ সিট (২×৪)')),
+                  DropdownMenuItem(value: 12, child: Text('১২ সিট (৩×৪)')),
+                  DropdownMenuItem(value: 20, child: Text('২০ সিট (৫×৪)')),
+                  DropdownMenuItem(value: 30, child: Text('৩০ সিট')),
+                ],
+                onChanged: (v) => setD(() => seatCount = v ?? 8),
+              ),
             ],
           ),
           actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: const Text('বাতিল'),
-            ),
+            TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('বাতিল')),
             ElevatedButton(
               style: ElevatedButton.styleFrom(backgroundColor: Colors.pinkAccent),
               onPressed: () async {
@@ -562,10 +459,11 @@ class _MainShellState extends State<MainShell> {
                   'host_id': widget.myUserId,
                   'host_name': myProfile?['name'] ?? 'Host',
                   'is_live': true,
+                  'seat_count': seatCount,
                 });
                 if (!ctx.mounted) return;
                 Navigator.pop(ctx);
-                _joinRoom(roomId: roomId, roomTitle: title, isHost: true);
+                _joinRoom(roomId: roomId, roomTitle: title, isHost: true, seatCount: seatCount);
               },
               child: const Text('লাইভ শুরু করুন'),
             ),
@@ -604,13 +502,7 @@ class _MainShellState extends State<MainShell> {
               children: [
                 const Text('🪙', style: TextStyle(fontSize: 14)),
                 const SizedBox(width: 4),
-                Text(
-                  '${myProfile!['coins'] ?? 0}',
-                  style: const TextStyle(
-                    color: Colors.amber,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
+                Text('${myProfile!['coins'] ?? 0}', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
               ],
             ),
           ),
@@ -621,9 +513,9 @@ class _MainShellState extends State<MainShell> {
         children: [
           _buildLiveRoomsTab(),
           _buildFollowingTab(),
-           ProfilePage(profile: myProfile),
+          ProfilePage(profile: myProfile),
         ],
-         ),
+      ),
       floatingActionButton: _tab == 0
           ? FloatingActionButton.extended(
               backgroundColor: Colors.pinkAccent,
@@ -679,20 +571,12 @@ class _MainShellState extends State<MainShell> {
         ),
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: supabase
-                .from('rooms')
-                .stream(primaryKey: ['id'])
-                .eq('is_live', true)
-                .order('created_at', ascending: false),
+            stream: supabase.from('rooms').stream(primaryKey: ['id']).eq('is_live', true).order('created_at', ascending: false),
             builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
+              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
               var rooms = snapshot.data!;
               if (selectedCategory != 'সব') {
-                rooms = rooms
-                    .where((r) => r['category'] == selectedCategory)
-                    .toList();
+                rooms = rooms.where((r) => r['category'] == selectedCategory).toList();
               }
               if (rooms.isEmpty) {
                 return Center(
@@ -701,12 +585,10 @@ class _MainShellState extends State<MainShell> {
                     children: [
                       const Icon(Icons.mic_off, size: 64, color: Colors.white30),
                       const SizedBox(height: 12),
-                      const Text('এখন কোনো রুম লাইভে নেই!',
-                          style: TextStyle(fontSize: 16)),
+                      const Text('এখন কোনো রুম লাইভে নেই!', style: TextStyle(fontSize: 16)),
                       const SizedBox(height: 8),
                       ElevatedButton.icon(
-                        style: ElevatedButton.styleFrom(
-                            backgroundColor: Colors.pinkAccent),
+                        style: ElevatedButton.styleFrom(backgroundColor: Colors.pinkAccent),
                         onPressed: _showCreateRoomDialog,
                         icon: const Icon(Icons.mic),
                         label: const Text('প্রথম রুমটি আপনি খুলুন'),
@@ -732,6 +614,7 @@ class _MainShellState extends State<MainShell> {
                       roomId: r['id'],
                       roomTitle: r['title'],
                       isHost: isMyRoom,
+                      seatCount: (r['seat_count'] as int?) ?? 8,
                     ),
                     child: Container(
                       padding: const EdgeInsets.all(12),
@@ -742,8 +625,7 @@ class _MainShellState extends State<MainShell> {
                           end: Alignment.bottomRight,
                         ),
                         borderRadius: BorderRadius.circular(18),
-                        border: Border.all(
-                            color: Colors.pinkAccent.withOpacity(0.35)),
+                        border: Border.all(color: Colors.pinkAccent.withOpacity(0.35)),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -753,19 +635,11 @@ class _MainShellState extends State<MainShell> {
                             mainAxisAlignment: MainAxisAlignment.spaceBetween,
                             children: [
                               Container(
-                                padding: const EdgeInsets.symmetric(
-                                    horizontal: 8, vertical: 3),
-                                decoration: BoxDecoration(
-                                  color: Colors.pinkAccent,
-                                  borderRadius: BorderRadius.circular(10),
-                                ),
-                                child: Text(
-                                  '🔴 ${r['category'] ?? 'লাইভ'}',
-                                  style: const TextStyle(fontSize: 10),
-                                ),
+                                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+                                decoration: BoxDecoration(color: Colors.pinkAccent, borderRadius: BorderRadius.circular(10)),
+                                child: Text('🔴 ${r['category'] ?? 'লাইভ'}', style: const TextStyle(fontSize: 10)),
                               ),
-                              const Icon(Icons.graphic_eq,
-                                  color: Colors.greenAccent, size: 18),
+                              const Icon(Icons.graphic_eq, color: Colors.greenAccent, size: 18),
                             ],
                           ),
                           Column(
@@ -775,18 +649,14 @@ class _MainShellState extends State<MainShell> {
                                 r['title'] ?? 'ভয়েস রুম',
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                  fontWeight: FontWeight.bold,
-                                  fontSize: 15,
-                                ),
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
                               ),
                               const SizedBox(height: 6),
                               Text(
                                 '👑 হোস্ট: ${r['host_name'] ?? 'User'}',
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(
-                                    color: Colors.white70, fontSize: 12),
+                                style: const TextStyle(color: Colors.white70, fontSize: 12),
                               ),
                             ],
                           ),
@@ -815,35 +685,23 @@ class _MainShellState extends State<MainShell> {
               prefixIcon: const Icon(Icons.search),
               filled: true,
               fillColor: const Color(0xFF231147),
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
-              ),
+              border: OutlineInputBorder(borderRadius: BorderRadius.circular(14), borderSide: BorderSide.none),
             ),
           ),
         ),
         Expanded(
           child: StreamBuilder<List<Map<String, dynamic>>>(
-            stream: supabase
-                .from('profiles')
-                .stream(primaryKey: ['id'])
-                .order('level', ascending: false),
+            stream: supabase.from('profiles').stream(primaryKey: ['id']).order('level', ascending: false),
             builder: (context, snapshot) {
-              if (!snapshot.hasData) {
-                return const Center(child: CircularProgressIndicator());
-              }
-              var users = snapshot.data!
-                  .where((u) => u['id'] != widget.myUserId)
-                  .toList();
+              if (!snapshot.hasData) return const Center(child: CircularProgressIndicator());
+              var users = snapshot.data!.where((u) => u['id'] != widget.myUserId).toList();
 
               if (searchQuery.isNotEmpty) {
                 users = users.where((u) {
                   final n = (u['name'] ?? '').toString().toLowerCase();
                   final un = (u['username'] ?? '').toString().toLowerCase();
                   final id = (u['id'] ?? '').toString();
-                  return n.contains(searchQuery) ||
-                      un.contains(searchQuery) ||
-                      id.contains(searchQuery);
+                  return n.contains(searchQuery) || un.contains(searchQuery) || id.contains(searchQuery);
                 }).toList();
               } else {
                 users.sort((a, b) {
@@ -856,9 +714,7 @@ class _MainShellState extends State<MainShell> {
                 });
               }
 
-              if (users.isEmpty) {
-                return const Center(child: Text('কোনো ইউজার পাওয়া যায়নি'));
-              }
+              if (users.isEmpty) return const Center(child: Text('কোনো ইউজার পাওয়া যায়নি'));
 
               return ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 12),
@@ -873,8 +729,7 @@ class _MainShellState extends State<MainShell> {
                   return Card(
                     color: const Color(0xFF231147),
                     margin: const EdgeInsets.only(bottom: 10),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
+                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                     child: ListTile(
                       onTap: () => showUserProfileSheet(
                         context: context,
@@ -883,75 +738,35 @@ class _MainShellState extends State<MainShell> {
                         isFollowing: isFol,
                         onToggleFollow: () => _toggleFollow(u['id']),
                         onJoinUserRoom: roomId != null
-                            ? () => _joinRoom(
-                                  roomId: roomId,
-                                  roomTitle: roomTitle,
-                                  isHost: false,
-                                )
+                            ? () => _joinRoom(roomId: roomId, roomTitle: roomTitle, isHost: false)
                             : null,
                       ),
-                      leading: FramedAvatar(
-                        avatarUrl: u['avatar_url'],
-                        name: u['name'] ?? 'U',
-                        frameId: u['frame_id'],
-                        size: 48,
-                      ),
+                      leading: FramedAvatar(avatarUrl: u['avatar_url'], name: u['name'] ?? 'U', frameId: u['frame_id'], size: 48),
                       title: Row(
                         children: [
                           Flexible(
-                            child: Text(
-                              u['name'] ?? 'User',
-                              overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.bold),
-                            ),
+                            child: Text(u['name'] ?? 'User', overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.bold)),
                           ),
                           const SizedBox(width: 6),
                           Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 6, vertical: 2),
-                            decoration: BoxDecoration(
-                              color: Colors.amber.withOpacity(0.2),
-                              borderRadius: BorderRadius.circular(8),
-                            ),
-                            child: Text(
-                              'Lv.${u['level'] ?? 1} ${frame.emoji}',
-                              style: const TextStyle(
-                                  fontSize: 10, color: Colors.amber),
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                            decoration: BoxDecoration(color: Colors.amber.withOpacity(0.2), borderRadius: BorderRadius.circular(8)),
+                            child: Text('Lv.${u['level'] ?? 1} ${frame.emoji}', style: const TextStyle(fontSize: 10, color: Colors.amber)),
                           ),
                         ],
                       ),
                       subtitle: roomId != null
-                          ? Text(
-                              '🟢 এখন আছে: $roomTitle',
-                              style: const TextStyle(
-                                  color: Colors.greenAccent, fontSize: 12),
-                            )
-                          : Text(
-                              'ID: ${u['id']}',
-                              style: const TextStyle(
-                                  color: Colors.white54, fontSize: 12),
-                            ),
+                          ? Text('🟢 এখন আছে: $roomTitle', style: const TextStyle(color: Colors.greenAccent, fontSize: 12))
+                          : Text('ID: ${u['id']}', style: const TextStyle(color: Colors.white54, fontSize: 12)),
                       trailing: roomId != null
                           ? ElevatedButton(
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: Colors.green,
-                                foregroundColor: Colors.white,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 10),
-                              ),
-                              onPressed: () => _joinRoom(
-                                roomId: roomId,
-                                roomTitle: roomTitle,
-                                isHost: false,
-                              ),
-                              child: const Text('রুমে যান',
-                                  style: TextStyle(fontSize: 12)),
+                              style: ElevatedButton.styleFrom(backgroundColor: Colors.green, foregroundColor: Colors.white, padding: const EdgeInsets.symmetric(horizontal: 10)),
+                              onPressed: () => _joinRoom(roomId: roomId, roomTitle: roomTitle, isHost: false),
+                              child: const Text('রুমে যান', style: TextStyle(fontSize: 12)),
                             )
                           : OutlinedButton(
                               onPressed: () => _toggleFollow(u['id']),
-                              child: Text(isFol ? 'ফলোয়িং' : '+ ফলো',
-                                  style: const TextStyle(fontSize: 12)),
+                              child: Text(isFol ? 'ফলোয়িং' : '+ ফলো', style: const TextStyle(fontSize: 12)),
                             ),
                     ),
                   );
@@ -962,353 +777,6 @@ class _MainShellState extends State<MainShell> {
         ),
       ],
     );
-  }
-
-  Widget _buildProfileTab() {
-    final p = myProfile!;
-    final List<String> owned = List<String>.from(p['owned_frames'] ?? ['none']);
-    final currentFrame = p['frame_id'] ?? 'none';
-
-    return SingleChildScrollView(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        children: [
-          Stack(
-            alignment: Alignment.bottomRight,
-            children: [
-              FramedAvatar(
-                avatarUrl: p['avatar_url'],
-                name: p['name'] ?? 'U',
-                frameId: currentFrame,
-                size: 96,
-              ),
-              InkWell(
-                onTap: _pickAndUploadAvatar,
-                child: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: const BoxDecoration(
-                    color: Colors.pinkAccent,
-                    shape: BoxShape.circle,
-                  ),
-                  child: const Icon(Icons.camera_alt, size: 18, color: Colors.white),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Text(
-            p['name'] ?? 'User',
-            style: const TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 4),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-                decoration: BoxDecoration(
-                  color: Colors.amber.withOpacity(0.2),
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: Text(
-                  '🔥 Level ${p['level'] ?? 1} (XP: ${p['xp'] ?? 0})',
-                  style: const TextStyle(color: Colors.amber, fontSize: 12),
-                ),
-              ),
-              const SizedBox(width: 8),
-              InkWell(
-                onTap: () {
-                  Clipboard.setData(ClipboardData(text: p['id']));
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('আইডি কপি হয়েছে!')),
-                  );
-                },
-                child: Text('ID: ${p['id']} 📋',
-                    style: const TextStyle(color: Colors.white60, fontSize: 12)),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(p['bio'] ?? '', style: const TextStyle(color: Colors.white70)),
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: _statBox('🪙 কয়েন', '${p['coins'] ?? 0}', Colors.amber),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _statBox(
-                    '💎 ডায়মন্ড', '${p['diamonds'] ?? 0}', Colors.cyanAccent),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _statBox('❤️ ফলোয়িং', '${followingIds.length}',
-                    Colors.pinkAccent),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF2E175B)),
-                  onPressed: _editProfileDialog,
-                  icon: const Icon(Icons.edit),
-                  label: const Text('নাম ও বায়ো এডিট'),
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: ElevatedButton.icon(
-                  style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.amber.shade800),
-                  onPressed: _claimFreeCoins,
-                  icon: const Icon(Icons.card_giftcard),
-                  label: const Text('+৫০০ ফ্রি কয়েন'),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 22),
-          const Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '👗 আমার জামা ও VIP ফ্রেম স্টোর',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-          ),
-          const SizedBox(height: 10),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              crossAxisSpacing: 10,
-              mainAxisSpacing: 10,
-              childAspectRatio: 0.78,
-            ),
-            itemCount: appFrames.length,
-            itemBuilder: (_, i) {
-              final f = appFrames[i];
-              final isOwned = owned.contains(f.id);
-              final isEquipped = currentFrame == f.id;
-              return Container(
-                padding: const EdgeInsets.all(8),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF231147),
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(
-                    color: isEquipped ? Colors.pinkAccent : Colors.white12,
-                    width: isEquipped ? 2 : 1,
-                  ),
-                ),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    FramedAvatar(
-                      avatarUrl: p['avatar_url'],
-                      name: p['name'] ?? 'A',
-                      frameId: f.id,
-                      size: 44,
-                    ),
-                    Text(
-                      f.name,
-                      textAlign: TextAlign.center,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(fontSize: 11),
-                    ),
-                    SizedBox(
-                      width: double.infinity,
-                      height: 28,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          padding: EdgeInsets.zero,
-                          backgroundColor: isEquipped
-                              ? Colors.green
-                              : (isOwned ? Colors.deepPurple : Colors.amber.shade800),
-                        ),
-                        onPressed: isEquipped
-                            ? null
-                            : () => _handleFrameAction(f, isOwned, owned),
-                        child: Text(
-                          isEquipped
-                              ? 'পরা আছে'
-                              : (isOwned ? 'পরুন' : '🪙 ${f.price}'),
-                          style: const TextStyle(fontSize: 11, color: Colors.white),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
-          ),
-          const SizedBox(height: 24),
-          SizedBox(
-            width: double.infinity,
-            child: OutlinedButton.icon(
-              onPressed: () async {
-                final prefs = await SharedPreferences.getInstance();
-                await prefs.remove('ador_user_id');
-                if (!mounted) return;
-                Navigator.pushReplacement(
-                  context,
-                  MaterialPageRoute(builder: (_) => const AuthScreen()),
-                );
-              },
-              icon: const Icon(Icons.logout, color: Colors.redAccent),
-              label: const Text('লগআউট করুন',
-                  style: TextStyle(color: Colors.redAccent)),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _statBox(String label, String val, Color color) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      decoration: BoxDecoration(
-        color: const Color(0xFF231147),
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Column(
-        children: [
-          Text(val,
-              style: TextStyle(
-                  fontSize: 18, fontWeight: FontWeight.bold, color: color)),
-          const SizedBox(height: 4),
-          Text(label, style: const TextStyle(fontSize: 12, color: Colors.white70)),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _pickAndUploadAvatar() async {
-    final picker = ImagePicker();
-    final XFile? file = await picker.pickImage(
-      source: ImageSource.gallery,
-      imageQuality: 70,
-      maxWidth: 600,
-    );
-    if (file == null) return;
-    try {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('ছবি আপলোড হচ্ছে...')),
-      );
-      final bytes = await file.readAsBytes();
-      final path = '${widget.myUserId}_${DateTime.now().millisecondsSinceEpoch}.jpg';
-      await supabase.storage.from('avatars').uploadBinary(
-            path,
-            bytes,
-            fileOptions: const FileOptions(upsert: true, contentType: 'image/jpeg'),
-          );
-      final url = supabase.storage.from('avatars').getPublicUrl(path);
-      await supabase
-          .from('profiles')
-          .update({'avatar_url': url})
-          .eq('id', widget.myUserId);
-      await _refreshMyProfile();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('প্রোফাইল ছবি পরিবর্তন হয়েছে! ✅')),
-      );
-    } catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('ছবি আপলোড ব্যর্থ: $e')),
-      );
-    }
-  }
-
-  void _editProfileDialog() {
-    final nameCtrl = TextEditingController(text: myProfile?['name'] ?? '');
-    final bioCtrl = TextEditingController(text: myProfile?['bio'] ?? '');
-    showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        backgroundColor: const Color(0xFF231147),
-        title: const Text('প্রোফাইল এডিট'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            TextField(
-              controller: nameCtrl,
-              decoration: const InputDecoration(labelText: 'নাম'),
-            ),
-            const SizedBox(height: 10),
-            TextField(
-              controller: bioCtrl,
-              decoration: const InputDecoration(labelText: 'বায়ো / স্ট্যাটাস'),
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-              onPressed: () => Navigator.pop(ctx), child: const Text('বাতিল')),
-          ElevatedButton(
-            onPressed: () async {
-              await supabase.from('profiles').update({
-                'name': nameCtrl.text.trim(),
-                'bio': bioCtrl.text.trim(),
-              }).eq('id', widget.myUserId);
-              if (!ctx.mounted) return;
-              Navigator.pop(ctx);
-              _refreshMyProfile();
-            },
-            child: const Text('সেভ করুন'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Future<void> _claimFreeCoins() async {
-    final current = (myProfile?['coins'] ?? 0) as int;
-    await supabase
-        .from('profiles')
-        .update({'coins': current + 500})
-        .eq('id', widget.myUserId);
-    await _refreshMyProfile();
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('🎉 +৫০০ কয়েন যোগ হয়েছে!')),
-    );
-  }
-
-  Future<void> _handleFrameAction(
-      OutfitFrame f, bool isOwned, List<String> owned) async {
-    if (isOwned) {
-      await supabase
-          .from('profiles')
-          .update({'frame_id': f.id})
-          .eq('id', widget.myUserId);
-      await _refreshMyProfile();
-    } else {
-      final coins = (myProfile?['coins'] ?? 0) as int;
-      if (coins < f.price) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('পর্যাপ্ত কয়েন নেই! +৫০০ ফ্রি কয়েন নিন।')),
-        );
-        return;
-      }
-      final newOwned = [...owned, f.id];
-      await supabase.from('profiles').update({
-        'coins': coins - f.price,
-        'owned_frames': newOwned,
-        'frame_id': f.id,
-      }).eq('id', widget.myUserId);
-      await _refreshMyProfile();
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('${f.emoji} ${f.name} পরা হয়ে গেছে!')),
-      );
-    }
   }
 }
 
@@ -1322,28 +790,16 @@ Future<void> showUserProfileSheet({
   VoidCallback? onSendGiftTap,
   bool isCurrentUserHostInRoom = false,
 }) async {
-  final data = await supabase
-      .from('profiles')
-      .select()
-      .eq('id', targetUserId)
-      .maybeSingle();
-
+  final data = await supabase.from('profiles').select().eq('id', targetUserId).maybeSingle();
   if (!context.mounted) return;
   if (data == null) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('ইউজার তথ্য পাওয়া যায়নি')),
-    );
+    ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('ইউজার তথ্য পাওয়া যায়নি')));
     return;
   }
 
   bool fol = isFollowing ?? false;
   if (isFollowing == null && targetUserId != myUserId) {
-    final fRow = await supabase
-        .from('follows')
-        .select()
-        .eq('follower_id', myUserId)
-        .eq('following_id', targetUserId)
-        .maybeSingle();
+    final fRow = await supabase.from('follows').select().eq('follower_id', myUserId).eq('following_id', targetUserId).maybeSingle();
     fol = fRow != null;
   }
 
@@ -1355,46 +811,28 @@ Future<void> showUserProfileSheet({
   showModalBottomSheet(
     context: context,
     backgroundColor: const Color(0xFF1F0E3D),
-    shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-    ),
+    shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(24))),
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setS) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            FramedAvatar(
-              avatarUrl: data['avatar_url'],
-              name: data['name'] ?? 'U',
-              frameId: data['frame_id'],
-              size: 76,
-            ),
+            FramedAvatar(avatarUrl: data['avatar_url'], name: data['name'] ?? 'U', frameId: data['frame_id'], size: 76),
             const SizedBox(height: 10),
-            Text(
-              data['name'] ?? 'User',
-              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
-            ),
-            Text('ID: ${data['id']}  •  জামা: ${frame.emoji} ${frame.name}',
-                style: const TextStyle(color: Colors.white70, fontSize: 12)),
+            Text(data['name'] ?? 'User', style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
+            Text('ID: ${data['id']}  •  জামা: ${frame.emoji} ${frame.name}', style: const TextStyle(color: Colors.white70, fontSize: 12)),
             const SizedBox(height: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-              decoration: BoxDecoration(
-                color: Colors.amber.withOpacity(0.15),
-                borderRadius: BorderRadius.circular(14),
-              ),
+              decoration: BoxDecoration(color: Colors.amber.withOpacity(0.15), borderRadius: BorderRadius.circular(14)),
               child: Text(
                 '🔥 Level $level  |  💎 ${data['diamonds'] ?? 0}  |  🪙 ${data['coins'] ?? 0}  |  XP: $xp',
                 style: const TextStyle(color: Colors.amber, fontSize: 12),
               ),
             ),
             const SizedBox(height: 10),
-            Text(
-              data['bio'] ?? '',
-              textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.white70),
-            ),
+            Text(data['bio'] ?? '', textAlign: TextAlign.center, style: const TextStyle(color: Colors.white70)),
             const SizedBox(height: 16),
             if (targetUserId != myUserId)
               Wrap(
@@ -1403,24 +841,15 @@ Future<void> showUserProfileSheet({
                 alignment: WrapAlignment.center,
                 children: [
                   ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: fol ? Colors.grey.shade800 : Colors.pinkAccent,
-                    ),
+                    style: ElevatedButton.styleFrom(backgroundColor: fol ? Colors.grey.shade800 : Colors.pinkAccent),
                     onPressed: () async {
                       if (onToggleFollow != null) {
                         onToggleFollow();
                       } else {
                         if (fol) {
-                          await supabase
-                              .from('follows')
-                              .delete()
-                              .eq('follower_id', myUserId)
-                              .eq('following_id', targetUserId);
+                          await supabase.from('follows').delete().eq('follower_id', myUserId).eq('following_id', targetUserId);
                         } else {
-                          await supabase.from('follows').insert({
-                            'follower_id': myUserId,
-                            'following_id': targetUserId,
-                          });
+                          await supabase.from('follows').insert({'follower_id': myUserId, 'following_id': targetUserId});
                         }
                       }
                       setS(() => fol = !fol);
@@ -1430,8 +859,7 @@ Future<void> showUserProfileSheet({
                   ),
                   if (onSendGiftTap != null)
                     ElevatedButton.icon(
-                      style: ElevatedButton.styleFrom(
-                          backgroundColor: Colors.amber.shade800),
+                      style: ElevatedButton.styleFrom(backgroundColor: Colors.amber.shade800),
                       onPressed: () {
                         Navigator.pop(ctx);
                         onSendGiftTap();
@@ -1454,10 +882,7 @@ Future<void> showUserProfileSheet({
                       style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
                       onPressed: () async {
                         Navigator.pop(ctx);
-                        await ZegoUIKitPrebuiltLiveAudioRoomController()
-                            .seat
-                            .host
-                            .removeSpeaker(targetUserId, showDialogConfirm: false);
+                        await ZegoUIKitPrebuiltLiveAudioRoomController().seat.host.removeSpeaker(targetUserId, showDialogConfirm: false);
                       },
                       icon: const Icon(Icons.voice_over_off),
                       label: const Text('সিট থেকে নামান'),
@@ -1470,12 +895,13 @@ Future<void> showUserProfileSheet({
     ),
   );
 }
-
+// === অংশ ১ শেষ (এর নিচে অংশ ২ বসবে) ===
 class VoiceRoomPage extends StatefulWidget {
   final String roomID;
   final String roomTitle;
   final Map<String, dynamic> myProfile;
   final bool isHost;
+  final int initialSeatCount;
 
   const VoiceRoomPage({
     super.key,
@@ -1483,6 +909,7 @@ class VoiceRoomPage extends StatefulWidget {
     required this.roomTitle,
     required this.myProfile,
     required this.isHost,
+    this.initialSeatCount = 8,
   });
 
   @override
@@ -1493,18 +920,38 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
   final Map<String, Map<String, dynamic>> _userCache = {};
   final Set<String> _fetchingIds = {};
   StreamSubscription? _giftSub;
+  StreamSubscription? _roomSub;
   Map<String, dynamic>? _activeGiftBanner;
   int? _lastGiftId;
   Timer? _bannerTimer;
   late Map<String, dynamic> _myProfile;
-  String? _selectedRoomTheme;
-  
+  late int _seatCount;
+  String _chatTab = 'All';
+  bool _showNotice = true;
+
   @override
   void initState() {
     super.initState();
     _myProfile = Map<String, dynamic>.from(widget.myProfile);
+    _seatCount = widget.initialSeatCount;
     _userCache[_myProfile['id']] = _myProfile;
     _listenGifts();
+    _listenRoomChanges();
+  }
+
+  void _listenRoomChanges() {
+    _roomSub = supabase
+        .from('rooms')
+        .stream(primaryKey: ['id'])
+        .eq('id', widget.roomID)
+        .listen((rows) {
+      if (rows.isNotEmpty && mounted) {
+        final newSeats = (rows.first['seat_count'] as int?) ?? 8;
+        if (newSeats != _seatCount) {
+          setState(() => _seatCount = newSeats);
+        }
+      }
+    });
   }
 
   void _listenGifts() {
@@ -1537,12 +984,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
   void _ensureUserLoaded(String userId) {
     if (_userCache.containsKey(userId) || _fetchingIds.contains(userId)) return;
     _fetchingIds.add(userId);
-    supabase
-        .from('profiles')
-        .select()
-        .eq('id', userId)
-        .maybeSingle()
-        .then((res) {
+    supabase.from('profiles').select().eq('id', userId).maybeSingle().then((res) {
       _fetchingIds.remove(userId);
       if (res != null && mounted) {
         setState(() => _userCache[userId] = res);
@@ -1553,6 +995,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
   @override
   void dispose() {
     _giftSub?.cancel();
+    _roomSub?.cancel();
     _bannerTimer?.cancel();
     _cleanupRoom();
     super.dispose();
@@ -1565,12 +1008,72 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
         'current_room_title': null,
       }).eq('id', widget.myProfile['id']);
       if (widget.isHost) {
-        await supabase
-            .from('rooms')
-            .update({'is_live': false})
-            .eq('id', widget.roomID);
+        await supabase.from('rooms').update({'is_live': false}).eq('id', widget.roomID);
       }
     } catch (_) {}
+  }
+
+  List<ZegoLiveAudioRoomLayoutRowConfig> _buildSeatRows(int totalSeats) {
+    final rows = <ZegoLiveAudioRoomLayoutRowConfig>[];
+    int remaining = totalSeats;
+    while (remaining > 0) {
+      final count = remaining >= 4 ? 4 : remaining;
+      rows.add(
+        ZegoLiveAudioRoomLayoutRowConfig(
+          count: count,
+          alignment: ZegoLiveAudioRoomLayoutAlignment.spaceAround,
+        ),
+      );
+      remaining -= count;
+    }
+    return rows;
+  }
+
+  void _openSeatCountSheet() {
+    if (!widget.isHost) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('শুধুমাত্র হোস্ট সিট সংখ্যা পরিবর্তন করতে পারবেন')),
+      );
+      return;
+    }
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: const Color(0xFF152019),
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (ctx) => Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              '🎙️ রুমের সিট সংখ্যা পরিবর্তন করুন',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 10,
+              runSpacing: 10,
+              children: [8, 12, 20, 30].map((cnt) {
+                final active = _seatCount == cnt;
+                return ChoiceChip(
+                  label: Text('$cnt সিট'),
+                  selected: active,
+                  selectedColor: Colors.green,
+                  onSelected: (_) async {
+                    Navigator.pop(ctx);
+                    await supabase.from('rooms').update({'seat_count': cnt}).eq('id', widget.roomID);
+                    if (mounted) setState(() => _seatCount = cnt);
+                  },
+                );
+              }).toList(),
+            ),
+            const SizedBox(height: 10),
+          ],
+        ),
+      ),
+    );
   }
 
   void _openGiftSheet({String? preselectedUserId}) {
@@ -1582,7 +1085,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
 
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1D0D3B),
+      backgroundColor: const Color(0xFF152019),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1596,12 +1099,8 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
-                  const Text('🎁 গিফট পাঠান',
-                      style:
-                          TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                  Text('🪙 কয়েন: ${_myProfile['coins'] ?? 0}',
-                      style: const TextStyle(
-                          color: Colors.amber, fontWeight: FontWeight.bold)),
+                  const Text('🎁 গিফট পাঠান', style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                  Text('🪙 কয়েন: ${_myProfile['coins'] ?? 0}', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold)),
                 ],
               ),
               const SizedBox(height: 10),
@@ -1641,21 +1140,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                     onTap: () => setS(() => selectedGift = g),
                     child: Container(
                       decoration: BoxDecoration(
-                        color: sel
-                            ? Colors.pinkAccent.withOpacity(0.25)
-                            : Colors.white10,
+                        color: sel ? Colors.pinkAccent.withOpacity(0.25) : Colors.white10,
                         borderRadius: BorderRadius.circular(12),
-                        border: Border.all(
-                            color: sel ? Colors.pinkAccent : Colors.white12),
+                        border: Border.all(color: sel ? Colors.pinkAccent : Colors.white12),
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
                           Text(g.emoji, style: const TextStyle(fontSize: 26)),
                           Text(g.name, style: const TextStyle(fontSize: 11)),
-                          Text('🪙 ${g.cost}',
-                              style: const TextStyle(
-                                  fontSize: 10, color: Colors.amber)),
+                          Text('🪙 ${g.cost}', style: const TextStyle(fontSize: 10, color: Colors.amber)),
                         ],
                       ),
                     ),
@@ -1667,16 +1161,14 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                 width: double.infinity,
                 height: 46,
                 child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.pinkAccent),
+                  style: ElevatedButton.styleFrom(backgroundColor: Colors.pinkAccent),
                   onPressed: sending
                       ? null
                       : () async {
                           final myCoins = (_myProfile['coins'] ?? 0) as int;
                           if (myCoins < selectedGift.cost) {
                             ScaffoldMessenger.of(context).showSnackBar(
-                              const SnackBar(
-                                  content: Text('পর্যাপ্ত কয়েন নেই! প্রোফাইল থেকে ফ্রি কয়েন নিন।')),
+                              const SnackBar(content: Text('পর্যাপ্ত কয়েন নেই!')),
                             );
                             return;
                           }
@@ -1684,27 +1176,16 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                           try {
                             final rec = users.firstWhere(
                               (u) => u.id == targetId,
-                              orElse: () => ZegoUIKitUser(
-                                id: _myProfile['id'],
-                                name: _myProfile['name'],
-                              ),
+                              orElse: () => ZegoUIKitUser(id: _myProfile['id'], name: _myProfile['name']),
                             );
                             final newCoins = myCoins - selectedGift.cost;
-                            await supabase.from('profiles').update({
-                              'coins': newCoins,
-                            }).eq('id', _myProfile['id']);
+                            await supabase.from('profiles').update({'coins': newCoins}).eq('id', _myProfile['id']);
                             _myProfile['coins'] = newCoins;
 
-                            final recData = await supabase
-                                .from('profiles')
-                                .select()
-                                .eq('id', rec.id)
-                                .maybeSingle();
+                            final recData = await supabase.from('profiles').select().eq('id', rec.id).maybeSingle();
                             if (recData != null) {
-                              final newDiamonds =
-                                  (recData['diamonds'] ?? 0) + selectedGift.cost;
-                              final newXp =
-                                  (recData['xp'] ?? 0) + selectedGift.cost;
+                              final newDiamonds = (recData['diamonds'] ?? 0) + selectedGift.cost;
+                              final newXp = (recData['xp'] ?? 0) + selectedGift.cost;
                               final newLevel = 1 + (newXp ~/ 200);
                               await supabase.from('profiles').update({
                                 'diamonds': newDiamonds,
@@ -1725,11 +1206,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                               'cost': selectedGift.cost,
                             });
 
-                            await ZegoUIKitPrebuiltLiveAudioRoomController()
-                                .message
-                                .send(
-                                  '🎁 ${_myProfile['name']} -> ${rec.name}-কে ${selectedGift.emoji} ${selectedGift.name} পাঠিয়েছে!',
-                                );
+                            await ZegoUIKitPrebuiltLiveAudioRoomController().message.send(
+                              '🎁 ${_myProfile['name']} -> ${rec.name}-কে ${selectedGift.emoji} ${selectedGift.name} পাঠিয়েছে!',
+                            );
 
                             if (!ctx.mounted) return;
                             Navigator.pop(ctx);
@@ -1737,9 +1216,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                             if (ctx.mounted) setS(() => sending = false);
                           }
                         },
-                  child: Text(sending
-                      ? 'পাঠানো হচ্ছে...'
-                      : 'পাঠান (${selectedGift.emoji} ${selectedGift.cost} কয়েন)'),
+                  child: Text(sending ? 'পাঠানো হচ্ছে...' : 'পাঠান (${selectedGift.emoji} ${selectedGift.cost} কয়েন)'),
                 ),
               ),
             ],
@@ -1753,7 +1230,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
     final users = ZegoUIKit().getAllUsers();
     showModalBottomSheet(
       context: context,
-      backgroundColor: const Color(0xFF1D0D3B),
+      backgroundColor: const Color(0xFF152019),
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
       ),
@@ -1762,9 +1239,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Text('👥 রুমে থাকা আইডিসমূহ (${users.length})',
-                style:
-                    const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            Text('👥 রুমে থাকা আইডিসমূহ (${users.length})', style: const TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             const SizedBox(height: 10),
             Flexible(
               child: ListView.builder(
@@ -1776,17 +1251,9 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                   final cached = _userCache[u.id];
                   final frame = getFrameById(cached?['frame_id']);
                   return ListTile(
-                    leading: FramedAvatar(
-                      avatarUrl: cached?['avatar_url'],
-                      name: u.name,
-                      frameId: cached?['frame_id'],
-                      size: 42,
-                    ),
+                    leading: FramedAvatar(avatarUrl: cached?['avatar_url'], name: u.name, frameId: cached?['frame_id'], size: 42),
                     title: Text(u.name),
-                    subtitle: Text(
-                      'Lv.${cached?['level'] ?? 1}  •  জামা: ${frame.emoji} ${frame.name}',
-                      style: const TextStyle(color: Colors.amber, fontSize: 12),
-                    ),
+                    subtitle: Text('Lv.${cached?['level'] ?? 1}  •  ${frame.emoji} ${frame.name}', style: const TextStyle(color: Colors.amber, fontSize: 12)),
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {
                       Navigator.pop(ctx);
@@ -1795,8 +1262,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
                         targetUserId: u.id,
                         myUserId: _myProfile['id'],
                         isCurrentUserHostInRoom: widget.isHost,
-                        onSendGiftTap: () =>
-                            _openGiftSheet(preselectedUserId: u.id),
+                        onSendGiftTap: () => _openGiftSheet(preselectedUserId: u.id),
                       );
                     },
                   );
@@ -1817,26 +1283,32 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
 
     config.turnOnMicrophoneWhenJoining = widget.isHost;
     config.useSpeakerWhenJoining = true;
+    config.topMenuBar.showLeaveButton = false;
+    config.topMenuBar.buttons = [];
 
     config.seat.layout = ZegoLiveAudioRoomLayoutConfig(
       rowSpacing: 12,
-      rowConfigs: [
-        ZegoLiveAudioRoomLayoutRowConfig(
-          count: 1,
-          alignment: ZegoLiveAudioRoomLayoutAlignment.center,
-        ),
-        ZegoLiveAudioRoomLayoutRowConfig(
-          count: 4,
-          alignment: ZegoLiveAudioRoomLayoutAlignment.spaceAround,
-        ),
-        ZegoLiveAudioRoomLayoutRowConfig(
-          count: 4,
-          alignment: ZegoLiveAudioRoomLayoutAlignment.spaceAround,
-        ),
-      ],
+      rowConfigs: _buildSeatRows(_seatCount),
     );
+    config.seat.hostIndexes = const [0];
+    if (widget.isHost) {
+      config.seat.takeIndexWhenJoining = 0;
+    }
     config.seat.showSoundWaveInAudioMode = true;
     config.seat.keepOriginalForeground = true;
+
+    config.seat.backgroundBuilder = (context, size, user, extraInfo) {
+      final rawIdx = extraInfo['index'] ?? extraInfo['seat_index'] ?? extraInfo['seatIndex'];
+      final seatNumber = rawIdx is int ? '${rawIdx + 1}' : '';
+      if (user != null || seatNumber.isEmpty) return const SizedBox.shrink();
+      return Align(
+        alignment: Alignment.bottomCenter,
+        child: Text(
+          seatNumber,
+          style: const TextStyle(color: Colors.white70, fontSize: 11, fontWeight: FontWeight.w500),
+        ),
+      );
+    };
 
     config.seat.avatarBuilder = (context, size, user, extraInfo) {
       if (user == null) return const SizedBox.shrink();
@@ -1847,7 +1319,7 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
           avatarUrl: cached?['avatar_url'],
           name: user.name,
           frameId: cached?['frame_id'],
-          size: size.width * 0.88,
+          size: size.width * 0.85,
         ),
       );
     };
@@ -1870,79 +1342,44 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
           ),
           child: Container(
             padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
-            decoration: BoxDecoration(
-              color: Colors.amber,
-              borderRadius: BorderRadius.circular(8),
-            ),
-            child: Text(
-              'Lv.$lv',
-              style: const TextStyle(
-                color: Colors.black,
-                fontSize: 9,
-                fontWeight: FontWeight.bold,
-              ),
-            ),
+            decoration: BoxDecoration(color: Colors.amber, borderRadius: BorderRadius.circular(8)),
+            child: Text('Lv.$lv', style: const TextStyle(color: Colors.black, fontSize: 9, fontWeight: FontWeight.bold)),
           ),
         ),
       );
     };
 
-    config.memberList = ZegoLiveAudioRoomMemberListConfig(
-      itemBuilder: (context, size, user, extraInfo) {
-        _ensureUserLoaded(user.id);
-        final cached = _userCache[user.id];
-        final frame = getFrameById(cached?['frame_id']);
-        return ListTile(
-          onTap: () {
-            Navigator.pop(context);
-            showUserProfileSheet(
-              context: context,
-              targetUserId: user.id,
-              myUserId: _myProfile['id'],
-              isCurrentUserHostInRoom: widget.isHost,
-              onSendGiftTap: () => _openGiftSheet(preselectedUserId: user.id),
-            );
-          },
-          leading: FramedAvatar(
-            avatarUrl: cached?['avatar_url'],
-            name: user.name,
-            frameId: cached?['frame_id'],
-            size: 40,
-          ),
-          title: Text(user.name),
-          subtitle: Text(
-            'Lv.${cached?['level'] ?? 1} ${frame.emoji}',
-            style: const TextStyle(color: Colors.amber, fontSize: 12),
-          ),
-          trailing: const Text('দেখুন', style: TextStyle(color: Colors.pinkAccent)),
-        );
-      },
-    );
+    config.inRoomMessage.backgroundColor = Colors.black.withOpacity(0.35);
 
     final giftBtn = IconButton(
       onPressed: () => _openGiftSheet(),
       icon: Container(
-        padding: const EdgeInsets.all(7),
+        padding: const EdgeInsets.all(8),
         decoration: const BoxDecoration(
-          color: Colors.pinkAccent,
+          gradient: LinearGradient(colors: [Color(0xFF00E5FF), Color(0xFFFFD600)]),
           shape: BoxShape.circle,
         ),
-        child: const Icon(Icons.card_giftcard, color: Colors.white, size: 20),
+        child: const Icon(Icons.card_giftcard, color: Colors.black, size: 20),
+      ),
+    );
+    final menuBtn = IconButton(
+      onPressed: _openSeatCountSheet,
+      icon: Container(
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle),
+        child: const Icon(Icons.grid_view_rounded, color: Colors.white, size: 20),
       ),
     );
     final usersBtn = IconButton(
       onPressed: _openRoomUsersSheet,
       icon: Container(
-        padding: const EdgeInsets.all(7),
-        decoration: BoxDecoration(
-          color: Colors.amber.shade800,
-          shape: BoxShape.circle,
-        ),
-        child: const Icon(Icons.badge, color: Colors.white, size: 20),
+        padding: const EdgeInsets.all(8),
+        decoration: BoxDecoration(color: Colors.white.withOpacity(0.15), shape: BoxShape.circle),
+        child: const Icon(Icons.people, color: Colors.white, size: 20),
       ),
     );
 
-    config.bottomMenuBar.hostExtendButtons = [giftBtn, usersBtn];
+    config.bottomMenuBar.hostExtendButtons = [giftBtn, usersBtn, menuBtn];
     config.bottomMenuBar.speakerExtendButtons = [giftBtn, usersBtn];
     config.bottomMenuBar.audienceExtendButtons = [giftBtn, usersBtn];
 
@@ -1951,70 +1388,238 @@ class _VoiceRoomPageState extends State<VoiceRoomPage> {
         gradient: LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
-          colors: [Color(0xFF311157), Color(0xFF140826)],
-        ),
-      ),
-      child: Align(
-        alignment: Alignment.topLeft,
-        child: Padding(
-          padding: const EdgeInsets.only(top: 12, left: 16),
-          child: Text(
-            '🏠 ${widget.roomTitle}',
-            style: const TextStyle(
-              color: Colors.white70,
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
+          colors: [Color(0xFF0E1B12), Color(0xFF070C09)],
         ),
       ),
     );
 
+    final onlineCount = ZegoUIKit().getAllUsers().length;
+
     return Scaffold(
+      backgroundColor: const Color(0xFF070C09),
       body: SafeArea(
         child: Stack(
           children: [
-            ZegoUIKitPrebuiltLiveAudioRoom(
-              appID: zegoAppID,
-              appSign: zegoAppSign,
-              userID: _myProfile['id'],
-              userName: _myProfile['name'],
-              roomID: widget.roomID,
-              config: config,
+            Padding(
+              padding: const EdgeInsets.only(top: 88),
+              child: ZegoUIKitPrebuiltLiveAudioRoom(
+                key: ValueKey('room_${widget.roomID}_$_seatCount'),
+                appID: zegoAppID,
+                appSign: zegoAppSign,
+                userID: _myProfile['id'],
+                userName: _myProfile['name'],
+                roomID: widget.roomID,
+                config: config,
+              ),
+            ),
+            Positioned(
+              top: 6,
+              left: 12,
+              right: 12,
+              child: Column(
+                children: [
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+                        decoration: BoxDecoration(
+                          color: Colors.white.withOpacity(0.12),
+                          borderRadius: BorderRadius.circular(30),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            FramedAvatar(
+                              avatarUrl: _myProfile['avatar_url'],
+                              name: widget.roomTitle,
+                              frameId: _myProfile['frame_id'],
+                              size: 36,
+                            ),
+                            const SizedBox(width: 8),
+                            Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                ConstrainedBox(
+                                  constraints: const BoxConstraints(maxWidth: 125),
+                                  child: Text(
+                                    widget.roomTitle,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
+                                  ),
+                                ),
+                                Text('ID: ${_myProfile['id']}', style: const TextStyle(color: Colors.white60, fontSize: 10)),
+                              ],
+                            ),
+                            const SizedBox(width: 10),
+                            InkWell(
+                              onTap: () => setState(() => _showNotice = !_showNotice),
+                              child: const Icon(Icons.assignment_outlined, color: Colors.white70, size: 20),
+                            ),
+                            const SizedBox(width: 4),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        children: [
+                          if (widget.isHost)
+                            InkWell(
+                              onTap: _openSeatCountSheet,
+                              child: Container(
+                                margin: const EdgeInsets.only(right: 8),
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.green.withOpacity(0.28),
+                                  borderRadius: BorderRadius.circular(20),
+                                  border: Border.all(color: Colors.greenAccent.withOpacity(0.5)),
+                                ),
+                                child: Text(
+                                  '$_seatCount সিট ⚙️',
+                                  style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
+                                ),
+                              ),
+                            ),
+                          InkWell(
+                            onTap: () => Navigator.pop(context),
+                            child: const Padding(
+                              padding: EdgeInsets.all(6),
+                              child: Icon(Icons.power_settings_new, color: Colors.white, size: 26),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: [
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                        decoration: BoxDecoration(color: Colors.white.withOpacity(0.10), borderRadius: BorderRadius.circular(20)),
+                        child: Row(
+                          children: [
+                            const Text('🏆', style: TextStyle(fontSize: 13)),
+                            const SizedBox(width: 6),
+                            Text('${_myProfile['diamonds'] ?? 0}', style: const TextStyle(color: Colors.amber, fontWeight: FontWeight.bold, fontSize: 12)),
+                          ],
+                        ),
+                      ),
+                      InkWell(
+                        onTap: _openRoomUsersSheet,
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                          decoration: BoxDecoration(color: Colors.white.withOpacity(0.12), borderRadius: BorderRadius.circular(20)),
+                          child: Text('$onlineCount', style: const TextStyle(color: Colors.white, fontSize: 12)),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            if (_showNotice)
+              Positioned(
+                left: 14,
+                right: 76,
+                bottom: 185,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        ...['All', 'Message', 'Gift'].map((t) {
+                          final active = _chatTab == t;
+                          return GestureDetector(
+                            onTap: () => setState(() => _chatTab = t),
+                            child: Padding(
+                              padding: const EdgeInsets.only(right: 16, bottom: 6),
+                              child: Text(
+                                t,
+                                style: TextStyle(
+                                  color: active ? Colors.white : Colors.white54,
+                                  fontWeight: active ? FontWeight.bold : FontWeight.normal,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ),
+                          );
+                        }),
+                        const Spacer(),
+                        InkWell(
+                          onTap: () => setState(() => _showNotice = false),
+                          child: const Icon(Icons.close, color: Colors.white54, size: 16),
+                        ),
+                      ],
+                    ),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.45),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Text(
+                        'Welcome to the room! সবার সাথে ভদ্র ও সুন্দরভাবে আড্ডা দিন। যেকোনো অশালীন আচরণ নিষিদ্ধ।',
+                        style: TextStyle(color: Colors.white70, fontSize: 11),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            Positioned(
+              right: 12,
+              bottom: 100,
+              child: Column(
+                children: [
+                  InkWell(
+                    onTap: () => _openGiftSheet(),
+                    child: Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: Colors.amber.withOpacity(0.22),
+                        shape: BoxShape.circle,
+                        border: Border.all(color: Colors.amber),
+                      ),
+                      child: const Text('🎁', style: TextStyle(fontSize: 22)),
+                    ),
+                  ),
+                  const SizedBox(height: 10),
+                  InkWell(
+                    onTap: () {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(content: Text('🎉 লাকি বক্স আসছে শীঘ্রই!')),
+                      );
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                      decoration: BoxDecoration(color: Colors.deepOrange, borderRadius: BorderRadius.circular(10)),
+                      child: const Text('Open', style: TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.bold)),
+                    ),
+                  ),
+                ],
+              ),
             ),
             if (_activeGiftBanner != null)
               Positioned(
-                top: 56,
+                top: 96,
                 left: 20,
                 right: 20,
                 child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
                   decoration: BoxDecoration(
-                    gradient: const LinearGradient(
-                      colors: [Colors.pinkAccent, Colors.deepPurple],
-                    ),
+                    gradient: const LinearGradient(colors: [Colors.pinkAccent, Colors.deepPurple]),
                     borderRadius: BorderRadius.circular(30),
-                    boxShadow: const [
-                      BoxShadow(color: Colors.black54, blurRadius: 12)
-                    ],
+                    boxShadow: const [BoxShadow(color: Colors.black54, blurRadius: 12)],
                   ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Text(
-                        '${_activeGiftBanner!['gift_emoji']}',
-                        style: const TextStyle(fontSize: 26),
-                      ),
+                      Text('${_activeGiftBanner!['gift_emoji']}', style: const TextStyle(fontSize: 26)),
                       const SizedBox(width: 8),
                       Flexible(
                         child: Text(
                           '${_activeGiftBanner!['sender_name']} → ${_activeGiftBanner!['receiver_name']}-কে ${_activeGiftBanner!['gift_name']} পাঠিয়েছে!',
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontWeight: FontWeight.bold,
-                            fontSize: 13,
-                          ),
+                          style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                       ),
                     ],
