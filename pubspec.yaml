@@ -13,6 +13,8 @@ dependencies:
 
   cupertino_icons: ^1.0.8
   supabase_flutter: ^2.10.0
+
+  zego_uikit: ^2.29.4
   zego_uikit_prebuilt_live_audio_room: ^3.16.12
 
 flutter:
