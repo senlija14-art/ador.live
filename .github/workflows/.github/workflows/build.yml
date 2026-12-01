@@ -1,0 +1,116 @@
+
+name: Build Ador Live APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Check Flutter
+        run: flutter --version
+
+      - name: Create Flutter Android Project
+        run: |
+          flutter create \
+            --org com.ador.live \
+            --project-name ador_live \
+            --platforms android \
+            build_proj
+
+      - name: Configure ZEGOCLOUD
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          settings = Path("build_proj/android/settings.gradle.kts")
+          content = settings.read_text()
+
+          if "maven.zego.im" not in content:
+              content = content.replace(
+                  "mavenCentral()",
+                  'mavenCentral()\n        maven(url = "https://maven.zego.im")\n        maven(url = "https://www.jitpack.io")',
+                  1
+              )
+
+          settings.write_text(content)
+
+          manifest = Path("build_proj/android/app/src/main/AndroidManifest.xml")
+          content = manifest.read_text()
+
+          permissions = [
+              "INTERNET",
+              "RECORD_AUDIO",
+              "ACCESS_NETWORK_STATE",
+              "ACCESS_WIFI_STATE",
+              "MODIFY_AUDIO_SETTINGS",
+              "WAKE_LOCK"
+          ]
+
+          for permission in permissions:
+              tag = f'<uses-permission android:name="android.permission.{permission}" />'
+              if tag not in content:
+                  content = content.replace(
+                      "<application",
+                      f"    {tag}\n    <application",
+                      1
+                  )
+
+          manifest.write_text(content)
+          PY
+
+      - name: Copy App Files
+        run: |
+          cp pubspec.yaml build_proj/pubspec.yaml
+          rm -rf build_proj/lib
+          mkdir -p build_proj/lib
+          cp -R lib/. build_proj/lib/
+
+      - name: Install Dependencies
+        working-directory: build_proj
+        run: flutter pub get
+
+      - name: Build Release APK
+        working-directory: build_proj
+        env:
+          ZEGO_APP_ID: ${{ secrets.ZEGO_APP_ID }}
+          ZEGO_APP_SIGN: ${{ secrets.ZEGO_APP_SIGN }}
+        run: |
+          if [ -z "$ZEGO_APP_ID" ] || [ -z "$ZEGO_APP_SIGN" ]; then
+            echo "ZEGOCLOUD Secrets are missing"
+            exit 1
+          fi
+
+          flutter build apk --release \
+            --dart-define=ZEGO_APP_ID="$ZEGO_APP_ID" \
+            --dart-define=ZEGO_APP_SIGN="$ZEGO_APP_SIGN"
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Ador-Live-APK
+          path: build_proj/build/app/outputs/flutter-apk/app-release.apk
+          if-no-files-found: error
