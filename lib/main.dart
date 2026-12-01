@@ -1,9 +1,18 @@
-
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:zego_uikit_prebuilt_live_audio_room/zego_uikit_prebuilt_live_audio_room.dart';
 
 const supabaseUrl = 'https://yoicutbnblnrjytgcehs.supabase.co';
-const supabaseAnonKey = 'sb_publishable_EWLjhL6DbfFbooH8w6IEJg_eLlR0djP';
+const supabaseAnonKey =
+    'sb_publishable_EWLjhL6DbfFbooH8w6IEJg_eLlR0djP';
+
+const int zegoAppID = int.fromEnvironment('ZEGO_APP_ID');
+const String zegoAppSign = String.fromEnvironment('ZEGO_APP_SIGN');
+
+const green = Color(0xFF20D879);
+const darkGreen = Color(0xFF032419);
+
+final supabase = Supabase.instance.client;
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -16,8 +25,6 @@ void main() async {
   runApp(const AdorApp());
 }
 
-final supabase = Supabase.instance.client;
-
 class AdorApp extends StatelessWidget {
   const AdorApp({super.key});
 
@@ -28,9 +35,9 @@ class AdorApp extends StatelessWidget {
       title: 'Ador Live',
       theme: ThemeData(
         brightness: Brightness.dark,
-        scaffoldBackgroundColor: const Color(0xFF032419),
+        scaffoldBackgroundColor: darkGreen,
         colorScheme: ColorScheme.fromSeed(
-          seedColor: const Color(0xFF20D879),
+          seedColor: green,
           brightness: Brightness.dark,
         ),
         useMaterial3: true,
@@ -67,11 +74,21 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final email = TextEditingController();
   final password = TextEditingController();
+
   bool registerMode = false;
   bool loading = false;
 
+  void message(String text) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(text)),
+    );
+  }
+
   Future<void> submit() async {
-    if (email.text.trim().isEmpty || password.text.length < 6) {
+    if (email.text.trim().isEmpty ||
+        password.text.length < 6) {
       message('সঠিক Email এবং কমপক্ষে ৬ অক্ষরের Password দিন');
       return;
     }
@@ -103,15 +120,10 @@ class _LoginScreenState extends State<LoginScreen> {
     } catch (e) {
       message('সমস্যা হয়েছে: $e');
     } finally {
-      if (mounted) setState(() => loading = false);
+      if (mounted) {
+        setState(() => loading = false);
+      }
     }
-  }
-
-  void message(String text) {
-    if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(content: Text(text)),
-    );
   }
 
   @override
@@ -130,15 +142,18 @@ class _LoginScreenState extends State<LoginScreen> {
             padding: const EdgeInsets.all(25),
             child: Column(
               children: [
-                const Icon(Icons.favorite,
-                    color: Color(0xFF20D879), size: 75),
+                const Icon(
+                  Icons.favorite,
+                  color: green,
+                  size: 75,
+                ),
                 const SizedBox(height: 12),
                 const Text(
                   'ADOR LIVE',
                   style: TextStyle(
                     fontSize: 32,
                     fontWeight: FontWeight.bold,
-                    color: Color(0xFF20D879),
+                    color: green,
                   ),
                 ),
                 const Text('Connect • Talk • Enjoy'),
@@ -146,7 +161,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 Text(
                   registerMode ? 'Create Account' : 'Welcome Back',
                   style: const TextStyle(
-                      fontSize: 23, fontWeight: FontWeight.bold),
+                    fontSize: 23,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 const SizedBox(height: 20),
                 TextField(
@@ -181,7 +198,9 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 TextButton(
                   onPressed: () {
-                    setState(() => registerMode = !registerMode);
+                    setState(() {
+                      registerMode = !registerMode;
+                    });
                   },
                   child: Text(
                     registerMode
@@ -198,11 +217,71 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 }
 
-class HomeScreen extends StatelessWidget {
+class HomeScreen extends StatefulWidget {
   const HomeScreen({super.key});
 
-  Future<void> logout(BuildContext context) async {
+  @override
+  State<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends State<HomeScreen> {
+  final roomController = TextEditingController();
+
+  String cleanID(String value) {
+    return value.replaceAll(
+      RegExp(r'[^a-zA-Z0-9_]'),
+      '_',
+    );
+  }
+
+  void openRoom(bool isHost) {
+    if (zegoAppID == 0 || zegoAppSign.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('ZEGOCLOUD AppID ও AppSign সেট করা হয়নি'),
+        ),
+      );
+      return;
+    }
+
+    final roomID = cleanID(roomController.text.trim());
+
+    if (roomID.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Room ID লিখুন'),
+        ),
+      );
+      return;
+    }
+
+    final user = supabase.auth.currentUser!;
+    final userID = cleanID(user.id);
+    final userName = cleanID(
+      user.email?.split('@').first ?? 'Ador_User',
+    );
+
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => LiveAudioRoomPage(
+          roomID: roomID,
+          userID: userID,
+          userName: userName.isEmpty ? 'Ador_User' : userName,
+          isHost: isHost,
+        ),
+      ),
+    );
+  }
+
+  Future<void> logout() async {
     await supabase.auth.signOut();
+  }
+
+  @override
+  void dispose() {
+    roomController.dispose();
+    super.dispose();
   }
 
   @override
@@ -211,39 +290,109 @@ class HomeScreen extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('ADOR LIVE'),
+        title: const Text(
+          'ADOR LIVE',
+          style: TextStyle(
+            color: green,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         actions: [
           IconButton(
-            onPressed: () => logout(context),
+            onPressed: logout,
             icon: const Icon(Icons.logout),
-            tooltip: 'Logout',
           ),
         ],
       ),
       body: Center(
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            const Icon(Icons.favorite,
-                color: Color(0xFF20D879), size: 75),
-            const SizedBox(height: 15),
-            const Text(
-              'Welcome to Ador Live',
-              style: TextStyle(
-                  fontSize: 24, fontWeight: FontWeight.bold),
-            ),
-            const SizedBox(height: 10),
-            Text(user?.email ?? ''),
-            const SizedBox(height: 20),
-            const Text('তোমার অ্যাকাউন্ট সফলভাবে সংযুক্ত হয়েছে।'),
-            const SizedBox(height: 25),
-            FilledButton.icon(
-              onPressed: () => logout(context),
-              icon: const Icon(Icons.logout),
-              label: const Text('Logout'),
-            ),
-          ],
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: Column(
+            children: [
+              const Icon(
+                Icons.favorite,
+                color: green,
+                size: 75,
+              ),
+              const SizedBox(height: 15),
+              const Text(
+                'Welcome to Ador Live',
+                style: TextStyle(
+                  fontSize: 25,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              Text(user?.email ?? ''),
+              const SizedBox(height: 35),
+              TextField(
+                controller: roomController,
+                decoration: const InputDecoration(
+                  labelText: 'Room ID',
+                  hintText: 'Example: ador_room_01',
+                  prefixIcon: Icon(Icons.meeting_room),
+                  border: OutlineInputBorder(),
+                ),
+              ),
+              const SizedBox(height: 20),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: FilledButton.icon(
+                  onPressed: () => openRoom(true),
+                  icon: const Icon(Icons.add),
+                  label: const Text('CREATE LIVE ROOM'),
+                ),
+              ),
+              const SizedBox(height: 12),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton.icon(
+                  onPressed: () => openRoom(false),
+                  icon: const Icon(Icons.login),
+                  label: const Text('JOIN LIVE ROOM'),
+                ),
+              ),
+              const SizedBox(height: 25),
+              const Text(
+                'একই Room ID ব্যবহার করে অন্য ব্যবহারকারী রুমে যোগ দিতে পারবেন।',
+                textAlign: TextAlign.center,
+              ),
+            ],
+          ),
         ),
+      ),
+    );
+  }
+}
+
+class LiveAudioRoomPage extends StatelessWidget {
+  final String roomID;
+  final String userID;
+  final String userName;
+  final bool isHost;
+
+  const LiveAudioRoomPage({
+    super.key,
+    required this.roomID,
+    required this.userID,
+    required this.userName,
+    required this.isHost,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: ZegoUIKitPrebuiltLiveAudioRoom(
+        appID: zegoAppID,
+        appSign: zegoAppSign,
+        userID: userID,
+        userName: userName,
+        roomID: roomID,
+        config: isHost
+            ? ZegoUIKitPrebuiltLiveAudioRoomConfig.host()
+            : ZegoUIKitPrebuiltLiveAudioRoomConfig.audience(),
       ),
     );
   }
