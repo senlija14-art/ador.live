@@ -33,11 +33,10 @@ jobs:
             "platforms;android-35" \
             "build-tools;35.0.0"
 
-          sdkmanager --list_installed
-
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.29.3'
           channel: stable
           cache: true
 
@@ -58,78 +57,65 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
-          # Configure compile SDK
-          gradle = Path(
+          # Configure app compile SDK
+          app_gradle = Path(
               "build_proj/android/app/build.gradle.kts"
           )
 
-          content = gradle.read_text()
+          content = app_gradle.read_text()
 
-          old = "compileSdk = flutter.compileSdkVersion"
-
-          if old in content:
-              content = content.replace(
-                  old,
-                  "compileSdk = 35"
-              )
-          elif "compileSdk = 35" not in content:
-              raise SystemExit(
-                  "Could not find compileSdk setting"
-              )
-
-          gradle.write_text(content)
-
-          # Configure ZEGO Maven repositories
-          settings = Path(
-              "build_proj/android/settings.gradle.kts"
+          pattern = (
+              r'(?m)^(\s*compileSdk\s*=\s*)'
+              r'(?:flutter\.compileSdkVersion|\d+)'
           )
 
-          content = settings.read_text()
+          updated, count = re.subn(
+              pattern,
+              r'\g<1>35',
+              content,
+              count=1
+          )
 
-          marker = "dependencyResolutionManagement {"
-
-          if marker not in content:
-              content += """
-
-          dependencyResolutionManagement {
-              repositoriesMode.set(RepositoriesMode.PREFER_SETTINGS)
-              repositories {
-                  google()
-                  mavenCentral()
-                  maven(url = "https://maven.zego.im")
-                  maven(url = "https://www.jitpack.io")
-              }
-          }
-          """
-          else:
-              start = content.index(marker)
-              repo_start = content.find(
-                  "repositories {",
-                  start
+          if count != 1:
+              raise SystemExit(
+                  "Could not safely configure app compileSdk"
               )
 
-              if repo_start == -1:
+          app_gradle.write_text(updated)
+
+          # Add ZEGO repositories to root Android Gradle file
+          root_gradle = Path(
+              "build_proj/android/build.gradle.kts"
+          )
+
+          content = root_gradle.read_text()
+
+          if "maven.zego.im" not in content:
+              marker = "mavenCentral()"
+
+              if marker not in content:
                   raise SystemExit(
-                      "Repositories block missing inside dependencyResolutionManagement"
+                      "Could not find mavenCentral in root Gradle file"
                   )
 
-              insert_at = repo_start + len("repositories {")
+              addition = """
+                  maven {
+                      url = uri("https://maven.zego.im")
+                  }
+                  maven {
+                      url = uri("https://www.jitpack.io")
+                  }
+              """
 
-              for repo in [
-                  'maven(url = "https://maven.zego.im")',
-                  'maven(url = "https://www.jitpack.io")'
-              ]:
-                  if repo not in content:
-                      content = (
-                          content[:insert_at]
-                          + "\n        "
-                          + repo
-                          + content[insert_at:]
-                      )
-                      insert_at += len("\n        " + repo)
+              content = content.replace(
+                  marker,
+                  marker + "\n" + addition,
+                  1
+              )
 
-          settings.write_text(content)
+          root_gradle.write_text(content)
 
           # Add Android permissions
           manifest = Path(
