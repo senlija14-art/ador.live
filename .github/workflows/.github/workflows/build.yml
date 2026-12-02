@@ -28,8 +28,7 @@ jobs:
         uses: android-actions/setup-android@v4
 
       - name: Install Android SDK
-        run: |
-          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+        run: sdkmanager "platforms;android-35" "build-tools;35.0.0"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -39,9 +38,7 @@ jobs:
           cache: true
 
       - name: Check Flutter
-        run: |
-          flutter --version
-          dart --version
+        run: flutter --version
 
       - name: Create Flutter Android Project
         run: |
@@ -51,28 +48,33 @@ jobs:
             --platforms android \
             build_proj
 
-      - name: Configure ZEGOCLOUD
+      - name: Configure Android
         run: |
           python3 - <<'PY'
           from pathlib import Path
 
-          gradle = Path("build_proj/android/build.gradle.kts")
-          content = gradle.read_text()
+          settings = Path("build_proj/android/settings.gradle.kts")
+          content = settings.read_text()
 
-          zego = 'maven(url = "https://maven.zego.im")'
-          jitpack = 'maven(url = "https://www.jitpack.io")'
-
-          if zego not in content:
-              marker = "mavenCentral()"
+          if "maven.zego.im" not in content:
+              marker = "repositories {"
               if marker not in content:
-                  raise SystemExit("ERROR: mavenCentral() not found in android/build.gradle.kts")
+                  raise SystemExit("Repositories block not found")
               content = content.replace(
                   marker,
-                  marker + "\n        " + zego + "\n        " + jitpack,
+                  marker + '\n        maven(url = "https://maven.zego.im")\n        maven(url = "https://www.jitpack.io")',
                   1
               )
 
-          gradle.write_text(content)
+          settings.write_text(content)
+
+          app = Path("build_proj/android/app/build.gradle.kts")
+          content = app.read_text()
+          content = content.replace(
+              "flutter.compileSdkVersion",
+              "35"
+          )
+          app.write_text(content)
 
           manifest = Path("build_proj/android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
@@ -120,7 +122,7 @@ jobs:
           ZEGO_APP_SIGN: ${{ secrets.ZEGO_APP_SIGN }}
         run: |
           if [ -z "$ZEGO_APP_ID" ] || [ -z "$ZEGO_APP_SIGN" ]; then
-            echo "ERROR: ZEGOCLOUD Secrets are missing"
+            echo "ZEGOCLOUD Secrets are missing"
             exit 1
           fi
 
