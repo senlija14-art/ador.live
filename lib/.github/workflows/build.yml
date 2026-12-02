@@ -27,11 +27,35 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK Platform 37
+      - name: Install and Fix Android SDK 37
+        shell: bash
         run: |
+          set -e
+
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+
+          echo "Android SDK path: $SDK"
+
           yes | sdkmanager --licenses
-          sdkmanager --install "platforms;android-37.0"
-          sdkmanager --list_installed
+
+          sdkmanager --install \
+            "platforms;android-37.0" \
+            "build-tools;37.0.0" \
+            "platform-tools"
+
+          if [ ! -d "$SDK/platforms/android-37.0" ]; then
+            echo "ERROR: Android SDK 37.0 was not installed"
+            exit 1
+          fi
+
+          if [ ! -e "$SDK/platforms/android-37" ]; then
+            ln -s android-37.0 "$SDK/platforms/android-37"
+          fi
+
+          echo "Checking Android SDK 37..."
+          ls -la "$SDK/platforms/" | grep android-37
+
+          echo "Android SDK 37 setup completed"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -56,6 +80,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
           gradle = Path("build_proj/android/app/build.gradle.kts")
 
@@ -64,19 +89,15 @@ jobs:
 
           content = gradle.read_text()
 
-          old = "compileSdk = flutter.compileSdkVersion"
-          if old in content:
-              content = content.replace(old, "compileSdk = 37", 1)
-          else:
-              import re
-              content, count = re.subn(
-                  r'(?m)^(\s*compileSdk\s*=\s*).+$',
-                  r'\g<1>37',
-                  content,
-                  count=1
-              )
-              if count == 0:
-                  raise SystemExit("ERROR: compileSdk setting not found")
+          content, count = re.subn(
+              r'(?m)^(\s*compileSdk\s*=\s*).+$',
+              r'\g<1>37',
+              content,
+              count=1
+          )
+
+          if count == 0:
+              raise SystemExit("ERROR: compileSdk setting not found")
 
           gradle.write_text(content)
           print("App compileSdk configured: 37")
@@ -160,7 +181,6 @@ jobs:
           if not root.exists():
               raise SystemExit("ERROR: Pub cache not found")
 
-          required = "permission_handler_android"
           packages = [
               "permission_handler_android",
               "shared_preferences_android"
@@ -175,7 +195,7 @@ jobs:
               )
 
               if not files:
-                  if package == required:
+                  if package == "permission_handler_android":
                       raise SystemExit(
                           "ERROR: permission_handler_android not found"
                       )
@@ -200,7 +220,7 @@ jobs:
                       file.write_text(updated)
                       print("Updated compileSdk 37:", file)
 
-                      if package == required:
+                      if package == "permission_handler_android":
                           required_updated = True
 
           if not required_updated:
