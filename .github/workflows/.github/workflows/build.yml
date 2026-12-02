@@ -24,14 +24,24 @@ jobs:
           distribution: temurin
           java-version: '17'
 
+      - name: Setup Android SDK
+        uses: android-actions/setup-android@v4
+
+      - name: Install Android SDK
+        run: |
+          sdkmanager "platforms;android-36" "build-tools;36.0.0" "platform-tools"
+
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.50.1'
           channel: stable
           cache: true
 
       - name: Check Flutter
-        run: flutter --version
+        run: |
+          flutter --version
+          dart --version
 
       - name: Create Flutter Android Project
         run: |
@@ -46,17 +56,23 @@ jobs:
           python3 - <<'PY'
           from pathlib import Path
 
-          settings = Path("build_proj/android/settings.gradle.kts")
-          content = settings.read_text()
+          gradle = Path("build_proj/android/build.gradle.kts")
+          content = gradle.read_text()
 
-          if "maven.zego.im" not in content:
+          zego = 'maven(url = "https://maven.zego.im")'
+          jitpack = 'maven(url = "https://www.jitpack.io")'
+
+          if zego not in content:
+              marker = "mavenCentral()"
+              if marker not in content:
+                  raise SystemExit("ERROR: mavenCentral() not found in android/build.gradle.kts")
               content = content.replace(
-                  "mavenCentral()",
-                  'mavenCentral()\n        maven(url = "https://maven.zego.im")\n        maven(url = "https://www.jitpack.io")',
+                  marker,
+                  marker + "\n        " + zego + "\n        " + jitpack,
                   1
               )
 
-          settings.write_text(content)
+          gradle.write_text(content)
 
           manifest = Path("build_proj/android/app/src/main/AndroidManifest.xml")
           content = manifest.read_text()
@@ -89,6 +105,10 @@ jobs:
           mkdir -p build_proj/lib
           cp -R lib/. build_proj/lib/
 
+          if [ -d assets ]; then
+            cp -R assets build_proj/assets
+          fi
+
       - name: Install Dependencies
         working-directory: build_proj
         run: flutter pub get
@@ -100,7 +120,7 @@ jobs:
           ZEGO_APP_SIGN: ${{ secrets.ZEGO_APP_SIGN }}
         run: |
           if [ -z "$ZEGO_APP_ID" ] || [ -z "$ZEGO_APP_SIGN" ]; then
-            echo "ZEGOCLOUD Secrets are missing"
+            echo "ERROR: ZEGOCLOUD Secrets are missing"
             exit 1
           fi
 
