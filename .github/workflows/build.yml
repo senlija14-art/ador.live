@@ -29,13 +29,21 @@ jobs:
 
       - name: Install Android SDK 35
         run: |
-          sdkmanager "platforms;android-35" "build-tools;35.0.0"
+          sdkmanager --install \
+            "platforms;android-35" \
+            "build-tools;35.0.0"
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
         with:
+          flutter-version: '3.29.3'
           channel: stable
           cache: true
+
+      - name: Check Flutter
+        run: |
+          flutter --version
+          dart --version
 
       - name: Create Android Project
         run: |
@@ -49,51 +57,123 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
+          import re
 
-          gradle = Path("build_proj/android/app/build.gradle.kts")
+          # Configure Android compile SDK
+          gradle = Path(
+              "build_proj/android/app/build.gradle.kts"
+          )
+
           content = gradle.read_text()
 
-          if "compileSdk = flutter.compileSdkVersion" in content:
-              content = content.replace(
-                  "compileSdk = flutter.compileSdkVersion",
-                  "compileSdk = 35"
+          pattern = (
+              r'(?m)^(\s*compileSdk\s*=\s*)'
+              r'(?:flutter\.compileSdkVersion|\d+)'
+          )
+
+          updated, count = re.subn(
+              pattern,
+              r'\g<1>35',
+              content,
+              count=1
+          )
+
+          if count != 1:
+              raise SystemExit(
+                  "Could not configure compileSdk"
               )
-          elif "compileSdk = 36" in content:
-              content = content.replace("compileSdk = 36", "compileSdk = 35")
-          elif "compileSdk = 37" in content:
-              content = content.replace("compileSdk = 37", "compileSdk = 35")
-          else:
-              raise SystemExit("App compileSdk setting not found")
 
-          gradle.write_text(content)
+          gradle.write_text(updated)
 
-          settings = Path("build_proj/android/settings.gradle.kts")
+          # Configure dependency repositories
+          settings = Path(
+              "build_proj/android/settings.gradle.kts"
+          )
+
           content = settings.read_text()
 
           marker = "dependencyResolutionManagement {"
+
           if marker not in content:
-              raise SystemExit("Dependency repositories block not found")
+              content += """
 
-          start = content.index(marker)
-          repo_start = content.find("repositories {", start)
-
-          if repo_start == -1:
-              raise SystemExit("Repositories block not found")
-
-          insert_at = repo_start + len("repositories {")
-          additions = """
-              maven(url = "https://maven.zego.im")
-              maven(url = "https://www.jitpack.io")
+          dependencyResolutionManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  maven(url = "https://maven.zego.im")
+                  maven(url = "https://www.jitpack.io")
+              }
+          }
           """
+          else:
+              start = content.index(marker)
+              opening = content.index("{", start)
 
-          if "maven.zego.im" not in content:
-              content = content[:insert_at] + additions + content[insert_at:]
+              depth = 0
+              closing = -1
+
+              for i in range(opening, len(content)):
+                  if content[i] == "{":
+                      depth += 1
+                  elif content[i] == "}":
+                      depth -= 1
+                      if depth == 0:
+                          closing = i
+                          break
+
+              if closing == -1:
+                  raise SystemExit(
+                      "Invalid dependencyResolutionManagement block"
+                  )
+
+              block = content[start:closing + 1]
+
+              if "repositories {" not in block:
+                  addition = """
+              repositories {
+                  google()
+                  mavenCentral()
+                  maven(url = "https://maven.zego.im")
+                  maven(url = "https://www.jitpack.io")
+              }
+          """
+                  content = (
+                      content[:closing]
+                      + addition
+                      + content[closing:]
+                  )
+              else:
+                  repo_start = content.index(
+                      "repositories {",
+                      start,
+                      closing
+                  )
+
+                  insert_at = (
+                      repo_start + len("repositories {")
+                  )
+
+                  for repo in [
+                      'maven(url = "https://maven.zego.im")',
+                      'maven(url = "https://www.jitpack.io")'
+                  ]:
+                      if repo not in block:
+                          content = (
+                              content[:insert_at]
+                              + "\n        "
+                              + repo
+                              + content[insert_at:]
+                          )
+                          insert_at += len("\n        " + repo)
 
           settings.write_text(content)
 
+          # Add Android permissions
           manifest = Path(
               "build_proj/android/app/src/main/AndroidManifest.xml"
           )
+
           content = manifest.read_text()
 
           permissions = [
@@ -112,6 +192,11 @@ jobs:
               )
 
               if tag not in content:
+                  if "<application" not in content:
+                      raise SystemExit(
+                          "Android application tag not found"
+                      )
+
                   content = content.replace(
                       "<application",
                       "    " + tag + "\n    <application",
@@ -119,67 +204,28 @@ jobs:
                   )
 
           manifest.write_text(content)
-          print("Android configuration completed")
+
+          print("Android configuration completed successfully")
           PY
 
       - name: Copy App Files
         run: |
           cp pubspec.yaml build_proj/pubspec.yaml
+
           rm -rf build_proj/lib
           mkdir -p build_proj/lib
+
           cp -R lib/. build_proj/lib/
+
+          if [ -d assets ]; then
+            mkdir -p build_proj/assets
+            cp -R assets/. build_proj/assets/
+          fi
 
       - name: Install Dependencies
         working-directory: build_proj
-        run: flutter pub get
-
-      - name: Fix Shared Preferences SDK
         run: |
-          python3 - <<'PY'
-          from pathlib import Path
-          import os
-          import re
-
-          cache = Path(
-              os.environ.get(
-                  "PUB_CACHE",
-                  str(Path.home() / ".pub-cache")
-              )
-          )
-
-          package = cache / "hosted" / "pub.dev"
-
-          files = list(package.glob(
-              "shared_preferences_android-*/android/build.gradle"
-          )) + list(package.glob(
-              "shared_preferences_android-*/android/build.gradle.kts"
-          ))
-
-          if not files:
-              raise SystemExit("shared_preferences_android Gradle file not found")
-
-          for file in files:
-              content = file.read_text()
-
-              pattern = (
-                  r'(?m)^(\s*compileSdk(?:Version)?\s*(?:=\s*)?)'
-                  r'(?:flutter\.compileSdkVersion|\d+)'
-              )
-
-              updated, count = re.subn(
-                  pattern,
-                  r'\g<1>35',
-                  content
-              )
-
-              if count == 0:
-                  raise SystemExit(
-                      "Could not update compileSdk in " + str(file)
-                  )
-
-              file.write_text(updated)
-              print("Updated:", file)
-          PY
+          flutter pub get
 
       - name: Build Release APK
         working-directory: build_proj
@@ -188,7 +234,7 @@ jobs:
           ZEGO_APP_SIGN: ${{ secrets.ZEGO_APP_SIGN }}
         run: |
           if [ -z "$ZEGO_APP_ID" ] || [ -z "$ZEGO_APP_SIGN" ]; then
-            echo "ZEGOCLOUD GitHub Secrets are missing"
+            echo "ZEGO GitHub Secrets are missing"
             exit 1
           fi
 
@@ -196,9 +242,21 @@ jobs:
             --dart-define=ZEGO_APP_ID="$ZEGO_APP_ID" \
             --dart-define=ZEGO_APP_SIGN="$ZEGO_APP_SIGN"
 
+      - name: Verify APK
+        run: |
+          APK="build_proj/build/app/outputs/flutter-apk/app-release.apk"
+
+          if [ ! -s "$APK" ]; then
+            echo "APK file not found"
+            exit 1
+          fi
+
+          ls -lh "$APK"
+
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: Ador-Live-APK
           path: build_proj/build/app/outputs/flutter-apk/app-release.apk
           if-no-files-found: error
+          retention-days: 7
